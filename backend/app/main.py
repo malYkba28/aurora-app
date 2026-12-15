@@ -6,7 +6,7 @@ Documentación interactiva:  http://127.0.0.1:8000/docs
 
 from fastapi import FastAPI
 
-from .routers import animo, auth, chat, contactos, cuenta, emergencia
+from .routers import animo, auth, chat, contactos, cuenta, cuestionarios, emergencia
 
 app = FastAPI(
     title="Aurora API",
@@ -20,6 +20,7 @@ app.include_router(contactos.router)
 app.include_router(chat.router)
 app.include_router(emergencia.router)
 app.include_router(cuenta.router)
+app.include_router(cuestionarios.router)
 
 
 @app.get("/salud", tags=["Sistema"])

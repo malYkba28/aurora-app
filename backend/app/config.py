@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     edad_minima: int = 16
     edad_mayoria: int = 18
 
+    # Mientras no esté conectado el proveedor de verificación de INE, en DESARROLLO se puede poner
+    # REQUERIR_INE=false para que el registro no se quede detenido en ese paso. En producción: true.
+    requerir_ine: bool = True
+
     # Límites (RF43, RF14b)
     mensajes_gratis_por_dia: int = 20
     max_contactos_confianza: int = 5
