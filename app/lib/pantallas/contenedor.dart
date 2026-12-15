@@ -3,11 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../estado/sesion.dart';
 import '../widgets/boton_emergencia.dart';
-import '../widgets/rayito.dart';
+import 'chat.dart';
+import 'inicio.dart';
+import 'perfil.dart';
 import 'proximamente.dart';
 
 /// Pantalla principal con la barra inferior de 5 pestañas y el botón de emergencia siempre visible.
-/// Inicio, Chat y Perfil se completan en la rama 2 de la app.
 class ContenedorPantalla extends StatefulWidget {
   const ContenedorPantalla({super.key, this.paginas});
 
@@ -32,15 +33,16 @@ class _ContenedorPantallaState extends State<ContenedorPantalla> {
   Widget build(BuildContext context) {
     final paginas = widget.paginas ??
         [
-          const _InicioBasico(),
-          const ProximamentePantalla(titulo: 'Chat', descripcion: 'Aquí platicarás con Rayito.'),
+          InicioPantalla(irAlChat: () => setState(() => _i = 1)),
+          const ChatPantalla(),
           const ProximamentePantalla(titulo: 'Agenda', descripcion: 'Aquí podrás agendar con un psicólogo.'),
           const ProximamentePantalla(titulo: 'Juegos', descripcion: 'Minijuegos para relajarte.'),
-          const _PerfilBasico(),
+          const PerfilPantalla(),
         ];
     return Scaffold(
       body: SafeArea(child: IndexedStack(index: _i, children: paginas)),
-      floatingActionButton: const BotonEmergencia(),
+      // En el chat el botón de emergencia va en el encabezado para no tapar el campo de texto
+      floatingActionButton: _i == 1 ? null : const BotonEmergencia(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _i,
         onDestinationSelected: (i) => setState(() => _i = i),
@@ -59,34 +61,3 @@ class _ContenedorPantallaState extends State<ContenedorPantalla> {
   }
 }
 
-class _InicioBasico extends StatelessWidget {
-  const _InicioBasico();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<Sesion>();
-    return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Rayito(tamano: 140),
-        const SizedBox(height: 16),
-        Text('¡Hola, ${s.nombreCorto}!', style: Theme.of(context).textTheme.headlineSmall),
-      ]),
-    );
-  }
-}
-
-class _PerfilBasico extends StatelessWidget {
-  const _PerfilBasico();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<Sesion>();
-    return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(s.usuario?['nombre'] as String? ?? '', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 16),
-        OutlinedButton(onPressed: s.cerrarSesion, child: const Text('Cerrar sesión')),
-      ]),
-    );
-  }
-}

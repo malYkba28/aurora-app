@@ -1,0 +1,386 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../api/api.dart';
+import '../config.dart';
+import '../estado/sesion.dart';
+import '../tema.dart';
+import '../util/fechas.dart';
+import '../widgets/boton_emergencia.dart';
+import '../widgets/comunes.dart';
+import '../widgets/lanzador.dart';
+import '../widgets/rayito.dart';
+import 'emergencia.dart';
+
+/// Un elemento de la conversación: mensaje o tarjeta de ayuda.
+class _Item {
+  _Item.mensaje(this.emisor, this.texto, this.fecha, {this.enviando = false}) : acciones = null;
+  _Item.ayuda(this.acciones)
+      : emisor = 'ayuda',
+        texto = '',
+        fecha = null,
+        enviando = false;
+
+  final String emisor; // usuario | rayito | ayuda
+  final String texto;
+  final DateTime? fecha;
+  final Map<String, dynamic>? acciones;
+  bool enviando;
+  bool fallo = false;
+}
+
+/// Chat con Rayito (RF08, RF09, RF43).
+class ChatPantalla extends StatefulWidget {
+  const ChatPantalla({super.key});
+
+  @override
+  State<ChatPantalla> createState() => _ChatPantallaState();
+}
+
+class _ChatPantallaState extends State<ChatPantalla> {
+  final _entrada = TextEditingController();
+  final _foco = FocusNode();
+  final _scroll = ScrollController();
+  final List<_Item> _items = [];
+  int? _conversacion;
+  bool _cargando = true;
+  bool _enviando = false;
+  int? _restantes;
+  String? _error;
+
+  Sesion get _s => context.read<Sesion>();
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  @override
+  void dispose() {
+    _entrada.dispose();
+    _foco.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cargar() async {
+    setState(() {
+      _cargando = true;
+      _error = null;
+    });
+    try {
+      final convs = (await _s.api.get('/chat/conversaciones') as List).cast<Map<String, dynamic>>();
+      final uso = await _s.api.get('/cuenta/uso') as Map<String, dynamic>;
+      _restantes = uso['mensajes_restantes'] as int?;
+      _items.clear();
+      if (convs.isNotEmpty) {
+        _conversacion = convs.first['id'] as int;
+        final msgs = (await _s.api.get('/chat/conversaciones/$_conversacion/mensajes') as List)
+            .cast<Map<String, dynamic>>();
+        for (final m in msgs) {
+          _items.add(_Item.mensaje(m['emisor'] as String, m['texto'] as String, fechaLocal(m['creado_en'] as String)));
+        }
+      }
+    } on ApiError catch (e) {
+      _error = e.mensaje;
+    } finally {
+      if (mounted) setState(() => _cargando = false);
+      _bajar();
+    }
+  }
+
+  Future<void> _nuevaConversacion() async {
+    try {
+      final c = await _s.api.post('/chat/conversaciones') as Map<String, dynamic>;
+      setState(() {
+        _conversacion = c['id'] as int;
+        _items.clear();
+      });
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  Future<void> _enviar() async {
+    final texto = _entrada.text.trim();
+    if (texto.isEmpty || _enviando) return;
+    final item = _Item.mensaje('usuario', texto, DateTime.now(), enviando: true);
+    setState(() {
+      _enviando = true;
+      _items.add(item);
+      _entrada.clear();
+    });
+    _foco.requestFocus(); // el campo sigue listo para el siguiente mensaje
+    _bajar();
+    try {
+      if (_conversacion == null) {
+        final c = await _s.api.post('/chat/conversaciones') as Map<String, dynamic>;
+        _conversacion = c['id'] as int;
+      }
+      final r = await _s.api.post('/chat/conversaciones/$_conversacion/mensajes', {'texto': texto})
+          as Map<String, dynamic>;
+      final resp = r['respuesta'] as Map<String, dynamic>;
+      final acciones = (r['acciones'] as Map).cast<String, dynamic>();
+      setState(() {
+        item.enviando = false;
+        _restantes = r['mensajes_restantes_hoy'] as int?;
+        _items.add(_Item.mensaje('rayito', resp['texto'] as String, fechaLocal(resp['creado_en'] as String)));
+        if (acciones['mostrar_linea_crisis'] == true || acciones['mostrar_boton_emergencia'] == true) {
+          _items.add(_Item.ayuda(acciones));
+        }
+      });
+      _bajar();
+      if (acciones['preguntar_aviso_psicologo'] == true) {
+        await _preguntarAviso((r['mensaje_usuario'] as Map)['id'] as int);
+      }
+    } catch (e) {
+      setState(() {
+        item
+          ..enviando = false
+          ..fallo = true;
+      });
+      if (e is ApiError && e.status == 429) _restantes = 0;
+      if (mounted) mostrarError(context, e);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  Future<void> _preguntarAviso(int mensajeId) async {
+    final acepta = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Estoy aquí contigo'),
+        content: const Text('¿Quieres que avisemos a un psicólogo para que te contacte?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No por ahora')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sí, avisar')),
+        ],
+      ),
+    );
+    try {
+      final r = await _s.api.post('/chat/mensajes/$mensajeId/aviso', {'acepta': acepta ?? false})
+          as Map<String, dynamic>;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['mensaje'] as String)));
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  void _bajar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Material(
+          color: ColoresAurora.crema,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(children: [
+              const Rayito(tamano: 36, animado: false),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text('Rayito', style: Theme.of(context).textTheme.titleMedium),
+                  if (_restantes != null)
+                    Text('$_restantes mensajes hoy',
+                        key: const Key('chat_restantes'),
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'Nueva conversación',
+                onPressed: _enviando ? null : _nuevaConversacion,
+                icon: const Icon(Icons.add_comment_outlined),
+              ),
+              const BotonEmergencia(compacto: true),
+            ]),
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(child: _lista()),
+        _barraEntrada(),
+      ],
+    );
+  }
+
+  Widget _lista() {
+    if (_cargando) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(_error!, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: _cargar, child: const Text('Intentar de nuevo')),
+          ]),
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Rayito(tamano: 110),
+            const SizedBox(height: 12),
+            Text('Hola, ${context.read<Sesion>().nombreCorto}. ¿Cómo te fue hoy? Cuéntame lo que quieras.',
+                textAlign: TextAlign.center),
+          ]),
+        ),
+      );
+    }
+    return ListView.builder(
+      controller: _scroll,
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+      itemCount: _items.length,
+      itemBuilder: (_, i) {
+        final it = _items[i];
+        if (it.emisor == 'ayuda') return _TarjetaAyuda(acciones: it.acciones!);
+        return _Burbuja(item: it);
+      },
+    );
+  }
+
+  Widget _barraEntrada() {
+    final sinMensajes = _restantes == 0;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
+        child: Row(children: [
+          Expanded(
+            child: TextField(
+              key: const Key('chat_entrada'),
+              controller: _entrada,
+              focusNode: _foco,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 2000,
+              buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _enviar(),
+              decoration: InputDecoration(
+                hintText: sinMensajes ? 'Llegaste al límite de hoy' : 'Escríbele a Rayito…',
+                isDense: true,
+              ),
+            ),
+          ),
+          IconButton.filled(
+            key: const Key('chat_enviar'),
+            tooltip: 'Enviar',
+            onPressed: _enviando ? null : _enviar,
+            icon: const Icon(Icons.send_rounded),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Burbuja extends StatelessWidget {
+  const _Burbuja({required this.item});
+  final _Item item;
+
+  @override
+  Widget build(BuildContext context) {
+    final mio = item.emisor == 'usuario';
+    final ancho = MediaQuery.sizeOf(context).width * 0.78;
+    return Align(
+      alignment: mio ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: ancho),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: mio ? ColoresAurora.durazno.withValues(alpha: 0.35) : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(mio ? 16 : 4),
+            bottomRight: Radius.circular(mio ? 4 : 16),
+          ),
+          border: Border.all(color: ColoresAurora.lavanda.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: mio ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            SelectableText(item.texto),
+            const SizedBox(height: 2),
+            Text(
+              item.enviando
+                  ? 'Enviando…'
+                  : item.fallo
+                      ? 'No se envió'
+                      : (item.fecha != null ? hora(item.fecha!) : ''),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: item.fallo ? ColoresAurora.emergencia : ColoresAurora.noche.withValues(alpha: 0.6),
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Recursos de ayuda que el backend pide mostrar cuando detecta riesgo.
+class _TarjetaAyuda extends StatelessWidget {
+  const _TarjetaAyuda({required this.acciones});
+  final Map<String, dynamic> acciones;
+
+  @override
+  Widget build(BuildContext context) {
+    final linea = (acciones['linea_crisis'] as Map?)?.cast<String, dynamic>();
+    final telefono = (linea?['telefono'] as String?) ?? telefonoEmergencias;
+    final nombre = linea?['telefono'] != null ? (linea?['nombre'] as String? ?? 'Línea de crisis') : 'Emergencias';
+    final urgente = acciones['mostrar_boton_emergencia'] == true;
+    return Card(
+      key: const Key('chat_ayuda'),
+      color: urgente ? ColoresAurora.emergencia.withValues(alpha: 0.12) : ColoresAurora.lavanda.withValues(alpha: 0.2),
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(urgente ? 'Tu seguridad es lo más importante' : 'No tienes que pasar por esto solo o sola',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text('Puedes hablar ahora con $nombre ($telefono).'),
+          if (acciones['sugerir_cita'] == true) ...[
+            const SizedBox(height: 4),
+            const Text('También te recomendamos platicar con un psicólogo.'),
+          ],
+          const SizedBox(height: 12),
+          if (urgente)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: ColoresAurora.emergencia),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const EmergenciaPantalla(), fullscreenDialog: true),
+              ),
+              icon: const Icon(Icons.sos_rounded),
+              label: const Text('Pedir ayuda ahora'),
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: () => context.read<Lanzador>().llamar(telefono),
+              icon: const Icon(Icons.call),
+              label: Text('Llamar a $nombre'),
+            ),
+        ]),
+      ),
+    );
+  }
+}
