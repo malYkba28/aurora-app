@@ -1,0 +1,30 @@
+{
+  "_instrucciones": [
+    "PLANTILLA: hay que reemplazar cada texto que diga PEGAR_TEXTO_OFICIAL con el texto EXACTO de la versión oficial en español.",
+    "Fuente: herramienta combinada PHQ-9/ASQ del kit ASQ del NIMH (www.nimh.nih.gov/ASQ) y PHQ-9 en español de México (www.phqscreeners.com).",
+    "Si la herramienta combinada ordena las preguntas distinto, cambia el campo 'orden' para que coincida.",
+    "es_tamizaje_riesgo = true en la pregunta 9 del PHQ-9 y en las 4 preguntas de riesgo del ASQ.",
+    "es_agudeza = true SOLO en la pregunta del ASQ sobre pensamientos AHORA mismo (se hace solo si alguna de riesgo fue sí).",
+    "Después de llenarla, guárdala como PHQ9_ASQ.json y cárgala con: python scripts/cargar_cuestionario.py ../database/cuestionarios/PHQ9_ASQ.json"
+  ],
+  "codigo": "PHQ9_ASQ",
+  "version": "PEGAR_VERSION_OFICIAL",
+  "fuente": "www.nimh.nih.gov/ASQ y www.phqscreeners.com",
+  "opciones_escala_0_3": ["PEGAR_TEXTO_OFICIAL (0)", "PEGAR_TEXTO_OFICIAL (1)", "PEGAR_TEXTO_OFICIAL (2)", "PEGAR_TEXTO_OFICIAL (3)"],
+  "preguntas": [
+    {"orden": 1,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 1)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 2,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 2)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 3,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 3)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 4,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 4)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 5,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 5)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 6,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 6)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 7,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 7)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 8,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 8)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": false, "es_agudeza": false},
+    {"orden": 9,  "texto": "PEGAR_TEXTO_OFICIAL (PHQ-9 pregunta 9)", "tipo_respuesta": "escala_0_3", "es_tamizaje_riesgo": true,  "es_agudeza": false},
+    {"orden": 10, "texto": "PEGAR_TEXTO_OFICIAL (ASQ pregunta 1)",   "tipo_respuesta": "si_no",      "es_tamizaje_riesgo": true,  "es_agudeza": false},
+    {"orden": 11, "texto": "PEGAR_TEXTO_OFICIAL (ASQ pregunta 2)",   "tipo_respuesta": "si_no",      "es_tamizaje_riesgo": true,  "es_agudeza": false},
+    {"orden": 12, "texto": "PEGAR_TEXTO_OFICIAL (ASQ pregunta 3)",   "tipo_respuesta": "si_no",      "es_tamizaje_riesgo": true,  "es_agudeza": false},
+    {"orden": 13, "texto": "PEGAR_TEXTO_OFICIAL (ASQ pregunta 4)",   "tipo_respuesta": "si_no",      "es_tamizaje_riesgo": true,  "es_agudeza": false},
+    {"orden": 14, "texto": "PEGAR_TEXTO_OFICIAL (ASQ pregunta 5, pensamientos AHORA)", "tipo_respuesta": "si_no", "es_tamizaje_riesgo": true, "es_agudeza": true}
+  ]
+}

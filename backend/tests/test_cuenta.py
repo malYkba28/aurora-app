@@ -8,6 +8,10 @@ def test_siguiente_paso_en_orden():
     assert siguiente_paso({**base, "ine_verificada": True}) == "aceptar_terminos"
     assert siguiente_paso({**base, "ine_verificada": True, "acepto_terminos": True}) == "crear_avatar"
     assert siguiente_paso({"ine_verificada": True, "acepto_terminos": True, "avatar_creado": True}) == "listo"
+    # En desarrollo, sin proveedor de INE, se puede saltar ese paso
+    assert siguiente_paso({**base, "requerir_ine": False}) == "aceptar_terminos"
+    assert siguiente_paso({"ine_verificada": True, "acepto_terminos": True, "cuestionario_completado": False,
+                           "avatar_creado": False}) == "cuestionario"
 
 
 def test_estado_inicial(client):
