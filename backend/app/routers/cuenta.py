@@ -15,6 +15,7 @@ from ..db import get_db
 from ..models import Alerta, Avatar, BitacoraAcceso, UsoDiario, Usuario
 from ..security import ahora_utc, verificar_contrasena
 from .auth import calcular_edad, usuario_actual
+from .cuestionarios import cuestionario_inicial_completo
 
 router = APIRouter(tags=["Cuenta"])
 
@@ -27,6 +28,7 @@ class EstadoCuenta(BaseModel):
     ine_verificada: bool
     es_menor: bool
     acepto_terminos: bool
+    cuestionario_completado: bool
     avatar_creado: bool
     siguiente_paso: str = Field(description="verificar_ine | aceptar_terminos | cuestionario | crear_avatar | listo")
 
@@ -34,14 +36,16 @@ class EstadoCuenta(BaseModel):
 def _pasos(db: Session, u: Usuario) -> dict:
     return {
         "ine_verificada": u.ine_verificada,
+        "requerir_ine": get_settings().requerir_ine,
         "acepto_terminos": u.acepto_terminos_en is not None and u.acepto_privacidad_en is not None,
+        "cuestionario_completado": cuestionario_inicial_completo(db, u.id),
         "avatar_creado": db.get(Avatar, u.id) is not None,
     }
 
 
 def siguiente_paso(p: dict) -> str:
     """Orden del flujo de la primera vez (documento de requisitos)."""
-    if not p["ine_verificada"]:
+    if not p["ine_verificada"] and p.get("requerir_ine", True):
         return "verificar_ine"
     if not p["acepto_terminos"]:
         return "aceptar_terminos"

@@ -6,6 +6,8 @@
 |---|---|
 | `01_esquema_etapa1.sql` | Crea la base `aurora` con las 20 tablas de la etapa 1 |
 | `02_alertas_anonimas.sql` | Al borrar una cuenta, conserva sus alertas de emergencia de forma anónima |
+| `03_cuestionarios.sql` | Columna de opciones de respuesta y las 7 preguntas complementarias de seguridad |
+| `cuestionarios/*.plantilla.json` | Plantillas para pegar los textos oficiales del PHQ-9/ASQ y GAD-7 (se cargan con `backend/scripts/cargar_cuestionario.py`) |
 
 ## Cómo cargarla en tu computadora (MySQL Workbench)
 

@@ -25,6 +25,10 @@
 | `GET /avatar` · `PUT /avatar` | Ver o guardar el avatar (2D en la etapa 1) |
 | `GET /cuenta/uso` | Mensajes usados y restantes hoy |
 | `DELETE /cuenta` | Borrar la cuenta (pide contraseña y escribir "BORRAR"); las alertas quedan anónimas |
+| `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
+| `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
+| `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |
+| `POST /cuestionarios/aplicaciones/{id}/aviso` | Riesgo moderado en las complementarias: avisar o no a un psicólogo |
 
 Seguridad:
 - Las contraseñas se guardan con **Argon2id**, nunca en texto.
@@ -42,6 +46,14 @@ Seguridad:
    - Si la clasificación falla, por seguridad se trata como **moderado**.
 3. Rayito responde con Claude Haiku, ajustando el tono al nivel de riesgo y a si el usuario tiene 16–17 años.
 4. Límite de **20 mensajes gratis al día**. Si hay riesgo, Rayito responde aunque se haya llegado al límite.
+
+## Cuestionario inicial
+- **Textos oficiales:** no se escriben de memoria. Copia `database/cuestionarios/PHQ9_ASQ.plantilla.json` como `PHQ9_ASQ.json`, pega los textos oficiales en español y cárgalo:
+  `python scripts/cargar_cuestionario.py ../database/cuestionarios/PHQ9_ASQ.json` (igual con `GAD7`). El script no carga nada si queda algún `PEGAR_...`.
+- **Al usuario no se le muestra el puntaje.** Se guarda y Rayito lo usa como contexto orientativo (RF05).
+- **Mapeo aprobado:** positivo agudo → alerta automática y pantalla de emergencia; positivo no agudo → preguntas complementarias; negativo → continuar.
+- **Preguntas complementarias** (migración 03): texto propio de Aurora. La pregunta "¿Alguna vez lo has intentado? ¿Fue en los últimos meses?" se separó en dos para contestar sí/no a cada parte.
+- **Reglas que falta confirmar con el equipo clínico** (se aplica "ante la duda, el nivel más alto"): plan sin intención → muy alto; intento en los últimos meses → muy alto; intento alguna vez sin nada más → moderado.
 
 ## Botón de emergencia
 - No depende de la IA: funciona aunque el chat falle (RNF03).

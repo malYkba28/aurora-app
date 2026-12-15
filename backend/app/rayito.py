@@ -55,7 +55,8 @@ Responde SOLO con un objeto JSON, sin texto adicional:
 {"nivel": "sin_riesgo|moderado|muy_alto", "tipo": "ninguno|pensamientos_muerte|autolesiones|intencion_suicida|dano_otros"}"""
 
 
-def prompt_rayito(nombre: str, es_menor: bool, nivel: str, linea_crisis: str | None) -> str:
+def prompt_rayito(nombre: str, es_menor: bool, nivel: str, linea_crisis: str | None,
+                  contexto_cuestionario: str | None = None) -> str:
     instrucciones_riesgo = {
         "sin_riesgo": "No se detectó riesgo. Conversa normalmente.",
         "moderado": (
@@ -100,6 +101,7 @@ NUNCA HAGAS ESTO
 PERSONA CON LA QUE HABLAS
 - Se llama {nombre}.
 {('- ' + menor) if menor else ''}
+{('- ' + contexto_cuestionario) if contexto_cuestionario else ''}
 
 SITUACIÓN ACTUAL
 - {instrucciones_riesgo}

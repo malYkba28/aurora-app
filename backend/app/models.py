@@ -119,6 +119,8 @@ class Alerta(Base):
         default="no_especificado",
     )
     mensaje_id: Mapped[int | None] = mapped_column(IdType, ForeignKey("mensajes_ia.id", ondelete="SET NULL"))
+    aplicacion_id: Mapped[int | None] = mapped_column(
+        IdType, ForeignKey("aplicaciones_cuestionario.id", ondelete="SET NULL"))
     consentimiento_usuario: Mapped[bool | None] = mapped_column(Boolean)
     ubicacion: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
     estado: Mapped[str] = mapped_column(
@@ -173,3 +175,53 @@ class BitacoraAcceso(Base):
     titular_usuario_id: Mapped[int | None] = mapped_column(IdType)
     motivo: Mapped[str | None] = mapped_column(String(255))
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Cuestionario(Base):
+    __tablename__ = "cuestionarios"
+
+    id: Mapped[int] = mapped_column(SmallInteger().with_variant(Integer, "sqlite"), primary_key=True,
+                                    autoincrement=True)
+    codigo: Mapped[str] = mapped_column(String(30))
+    nombre: Mapped[str] = mapped_column(String(150))
+    version: Mapped[str] = mapped_column(String(30))
+    idioma: Mapped[str] = mapped_column(String(10), default="es-MX")
+    fuente: Mapped[str | None] = mapped_column(String(255))
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Pregunta(Base):
+    __tablename__ = "preguntas"
+
+    id: Mapped[int] = mapped_column(SmallInteger().with_variant(Integer, "sqlite"), primary_key=True,
+                                    autoincrement=True)
+    cuestionario_id: Mapped[int] = mapped_column(ForeignKey("cuestionarios.id"))
+    orden: Mapped[int] = mapped_column(SmallInteger)
+    texto: Mapped[str] = mapped_column(String(1000))
+    tipo_respuesta: Mapped[str] = mapped_column(Enum("escala_0_3", "si_no", "texto", name="tipo_respuesta"))
+    es_tamizaje_riesgo: Mapped[bool] = mapped_column(Boolean, default=False)
+    es_agudeza: Mapped[bool] = mapped_column(Boolean, default=False)
+    opciones: Mapped[list | None] = mapped_column(JSON)
+
+
+class AplicacionCuestionario(Base):
+    __tablename__ = "aplicaciones_cuestionario"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    cuestionario_id: Mapped[int] = mapped_column(ForeignKey("cuestionarios.id"))
+    puntaje_total: Mapped[int | None] = mapped_column(SmallInteger)
+    resultado_tamizaje: Mapped[str | None] = mapped_column(
+        Enum("negativo", "positivo_no_agudo", "positivo_agudo", name="resultado_tamizaje"))
+    iniciado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    terminado_en: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class RespuestaCuestionario(Base):
+    __tablename__ = "respuestas_cuestionario"
+
+    aplicacion_id: Mapped[int] = mapped_column(
+        IdType, ForeignKey("aplicaciones_cuestionario.id", ondelete="CASCADE"), primary_key=True)
+    pregunta_id: Mapped[int] = mapped_column(ForeignKey("preguntas.id"), primary_key=True)
+    valor: Mapped[int | None] = mapped_column(SmallInteger)
+    texto: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]

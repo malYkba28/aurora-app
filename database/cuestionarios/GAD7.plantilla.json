@@ -1,0 +1,66 @@
+{
+  "_instrucciones": [
+    "PLANTILLA: reemplaza cada PEGAR_TEXTO_OFICIAL con el texto EXACTO del GAD-7 oficial en español de México (www.phqscreeners.com).",
+    "Después guárdala como GAD7.json y cárgala con: python scripts/cargar_cuestionario.py ../database/cuestionarios/GAD7.json"
+  ],
+  "codigo": "GAD7",
+  "version": "PEGAR_VERSION_OFICIAL",
+  "fuente": "www.phqscreeners.com",
+  "opciones_escala_0_3": [
+    "PEGAR_TEXTO_OFICIAL (0)",
+    "PEGAR_TEXTO_OFICIAL (1)",
+    "PEGAR_TEXTO_OFICIAL (2)",
+    "PEGAR_TEXTO_OFICIAL (3)"
+  ],
+  "preguntas": [
+    {
+      "orden": 1,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 1)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 2,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 2)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 3,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 3)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 4,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 4)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 5,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 5)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 6,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 6)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    },
+    {
+      "orden": 7,
+      "texto": "PEGAR_TEXTO_OFICIAL (GAD-7 pregunta 7)",
+      "tipo_respuesta": "escala_0_3",
+      "es_tamizaje_riesgo": false,
+      "es_agudeza": false
+    }
+  ]
+}

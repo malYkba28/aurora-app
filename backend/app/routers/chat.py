@@ -10,9 +10,19 @@ from sqlalchemy.orm import Session
 from ..cifrado import cifrar, descifrar
 from ..config import get_settings
 from ..db import get_db
-from ..models import Alerta, AlertaDestino, Conversacion, MensajeIA, UsoDiario, Usuario
+from ..models import (
+    Alerta,
+    AlertaDestino,
+    AplicacionCuestionario,
+    Conversacion,
+    Cuestionario,
+    MensajeIA,
+    UsoDiario,
+    Usuario,
+)
 from ..rayito import ClienteIA, get_cliente_ia, prompt_rayito
 from ..security import ahora_utc
+from ..tamizaje import severidad
 from .auth import calcular_edad, usuario_actual
 
 router = APIRouter(prefix="/chat", tags=["Chat con Rayito"])
@@ -130,6 +140,29 @@ def _crear_alerta(db: Session, usuario_id: int, nivel: str, tipo: str, mensaje_i
     return alerta
 
 
+def contexto_cuestionario(db: Session, usuario_id: int) -> str | None:
+    """RF05: resumen ORIENTATIVO del último cuestionario inicial para que Rayito lo tome en cuenta."""
+    partes = []
+    for codigo, tema in (("PHQ9_ASQ", "ánimo bajo"), ("GAD7", "ansiedad")):
+        ap = db.scalars(
+            select(AplicacionCuestionario).join(Cuestionario, Cuestionario.id == AplicacionCuestionario.cuestionario_id)
+            .where(AplicacionCuestionario.usuario_id == usuario_id, Cuestionario.codigo == codigo,
+                   AplicacionCuestionario.terminado_en.is_not(None))
+            .order_by(AplicacionCuestionario.terminado_en.desc(), AplicacionCuestionario.id.desc())
+        ).first()
+        if ap is None:
+            continue
+        sev = severidad(codigo, ap.puntaje_total)
+        if sev:
+            partes.append(f"síntomas de {tema} {sev}")
+        if ap.resultado_tamizaje in ("positivo_no_agudo", "positivo_agudo"):
+            partes.append("su tamizaje de riesgo salió positivo: mantente especialmente atento")
+    if not partes:
+        return None
+    return ("En su cuestionario inicial (orientativo, NO es un diagnóstico y no debes mencionarlo como tal): "
+            + "; ".join(partes) + ".")
+
+
 # ---------- Rutas ----------
 
 @router.post("/conversaciones", response_model=ConversacionOut, status_code=status.HTTP_201_CREATED)
@@ -226,7 +259,7 @@ def enviar_mensaje(conv_id: int, datos: MensajeIn, usuario: Usuario = Depends(us
     # 5. Respuesta de Rayito
     es_menor = calcular_edad(usuario.fecha_nacimiento) < s.edad_mayoria
     linea = f"{s.linea_crisis_nombre} {s.linea_crisis_telefono or ''}".strip() if s.linea_crisis_telefono else None
-    system = prompt_rayito(usuario.nombre.split()[0], es_menor, nivel, linea)
+    system = prompt_rayito(usuario.nombre.split()[0], es_menor, nivel, linea, contexto_cuestionario(db, usuario.id))
     try:
         respuesta_texto = ia.responder(system, historial)
     except Exception:
