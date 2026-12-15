@@ -20,6 +20,11 @@
 | `POST /emergencia` | Botón de emergencia: registra la alerta con ubicación (requiere `confirmado: true`) |
 | `POST /emergencia/{id}/contactos` | Después de la emergencia: avisar o no a los contactos de confianza |
 | `GET /emergencia/datos-sin-conexion` | Línea de crisis, contactos y texto del SMS para usar el botón sin internet |
+| `GET /cuenta/estado` | Qué paso del registro falta (INE, términos, cuestionario, avatar) |
+| `POST /cuenta/aceptar-terminos` | Aceptar términos y aviso de privacidad |
+| `GET /avatar` · `PUT /avatar` | Ver o guardar el avatar (2D en la etapa 1) |
+| `GET /cuenta/uso` | Mensajes usados y restantes hoy |
+| `DELETE /cuenta` | Borrar la cuenta (pide contraseña y escribir "BORRAR"); las alertas quedan anónimas |
 
 Seguridad:
 - Las contraseñas se guardan con **Argon2id**, nunca en texto.
