@@ -17,6 +17,9 @@
 | `GET /chat/conversaciones/{id}/mensajes` | Mensajes de una conversación |
 | `POST /chat/conversaciones/{id}/mensajes` | Envía un mensaje a Rayito y recibe su respuesta + qué mostrar |
 | `POST /chat/mensajes/{id}/aviso` | Riesgo moderado: el usuario acepta o no que se avise a un psicólogo |
+| `POST /emergencia` | Botón de emergencia: registra la alerta con ubicación (requiere `confirmado: true`) |
+| `POST /emergencia/{id}/contactos` | Después de la emergencia: avisar o no a los contactos de confianza |
+| `GET /emergencia/datos-sin-conexion` | Línea de crisis, contactos y texto del SMS para usar el botón sin internet |
 
 Seguridad:
 - Las contraseñas se guardan con **Argon2id**, nunca en texto.
@@ -34,6 +37,11 @@ Seguridad:
    - Si la clasificación falla, por seguridad se trata como **moderado**.
 3. Rayito responde con Claude Haiku, ajustando el tono al nivel de riesgo y a si el usuario tiene 16–17 años.
 4. Límite de **20 mensajes gratis al día**. Si hay riesgo, Rayito responde aunque se haya llegado al límite.
+
+## Botón de emergencia
+- No depende de la IA: funciona aunque el chat falle (RNF03).
+- La **llamada** a la línea de crisis la hace la app desde el celular; el backend solo registra la alerta y la ubicación (cifrada).
+- Sin internet (RF35), la app usa los datos de `/emergencia/datos-sin-conexion`, guardados con anticipación, para llamar y mandar el SMS desde el propio celular.
 
 **Pendiente (no hecho todavía):**
 - El **envío real** de las alertas (llamada a la línea de crisis, aviso a autoridades o psicólogo). Por ahora la alerta se guarda con estado `creada` y destinos `pendiente`. Depende del convenio con la línea de crisis y del directorio de psicólogos (etapa 2).
