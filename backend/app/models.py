@@ -14,6 +14,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    JSON,
     LargeBinary,
     SmallInteger,
     String,
@@ -150,3 +151,25 @@ class UsoDiario(Base):
     fecha: Mapped[date] = mapped_column(Date, primary_key=True)
     mensajes_enviados: Mapped[int] = mapped_column(SmallInteger, default=0)
     minutos_juego: Mapped[int] = mapped_column(SmallInteger, default=0)
+
+
+class Avatar(Base):
+    __tablename__ = "avatares"
+
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    tipo_base: Mapped[str] = mapped_column(Enum("persona", "emoji", "animal", "objeto", name="tipo_avatar"))
+    configuracion: Mapped[dict] = mapped_column(JSON)
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+
+
+class BitacoraAcceso(Base):
+    __tablename__ = "bitacora_accesos"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    quien_usuario_id: Mapped[int | None] = mapped_column(IdType)
+    accion: Mapped[str] = mapped_column(Enum("leer", "crear", "modificar", "borrar", "exportar", name="accion"))
+    recurso: Mapped[str] = mapped_column(String(50))
+    recurso_id: Mapped[int | None] = mapped_column(IdType)
+    titular_usuario_id: Mapped[int | None] = mapped_column(IdType)
+    motivo: Mapped[str | None] = mapped_column(String(255))
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
