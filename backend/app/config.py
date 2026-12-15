@@ -17,12 +17,31 @@ class Settings(BaseSettings):
     # Genérala con:  python -c "import secrets; print(secrets.token_urlsafe(48))"
     jwt_secret: str = Field(min_length=32)
 
+    # Llave para cifrar los datos sensibles (AES-256). 32 bytes en base64.
+    # Genérala con:
+    #   python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+    # ¡Si se pierde, los datos cifrados ya no se pueden leer! Guárdala en un lugar seguro.
+    data_encryption_key: str = Field(min_length=40)
+
+    # API de Claude (chat con Rayito). Sin clave, el chat responde 503.
+    anthropic_api_key: str | None = None
+    modelo_chat: str = "claude-haiku-5-5"
+    modelo_riesgo: str = "claude-sonnet-5-5"
+
+    # Línea de crisis que muestra la app. PENDIENTE de confirmar el número oficial.
+    linea_crisis_nombre: str = "Línea de crisis (pendiente de confirmar)"
+    linea_crisis_telefono: str | None = None
+
     access_token_minutos: int = 15
     refresh_token_dias: int = 30
 
     # Regla de negocio RF25
     edad_minima: int = 16
     edad_mayoria: int = 18
+
+    # Límites (RF43, RF14b)
+    mensajes_gratis_por_dia: int = 20
+    max_contactos_confianza: int = 5
 
 
 @lru_cache
