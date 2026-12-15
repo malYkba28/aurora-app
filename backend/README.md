@@ -10,11 +10,35 @@
 | `POST /auth/refresh` | Renueva la sesión (el token anterior deja de servir) |
 | `POST /auth/logout` | Cierra la sesión |
 | `GET /auth/yo` | Devuelve los datos del usuario que inició sesión |
+| `POST /animo` | Registra el ánimo (1 muy mal … 5 muy bien) con nota opcional |
+| `GET /animo` · `GET /animo/resumen` | Historial y promedio de los últimos días |
+| `GET/POST /contactos` · `PUT/DELETE /contactos/{id}` | Contactos de confianza (máximo 5) |
+| `POST /chat/conversaciones` · `GET /chat/conversaciones` | Crea o lista conversaciones con Rayito |
+| `GET /chat/conversaciones/{id}/mensajes` | Mensajes de una conversación |
+| `POST /chat/conversaciones/{id}/mensajes` | Envía un mensaje a Rayito y recibe su respuesta + qué mostrar |
+| `POST /chat/mensajes/{id}/aviso` | Riesgo moderado: el usuario acepta o no que se avise a un psicólogo |
 
 Seguridad:
 - Las contraseñas se guardan con **Argon2id**, nunca en texto.
 - Inicio de sesión con **token de acceso** (15 minutos) + **token de renovación** (30 días). De este último solo se guarda su hash en la tabla `sesiones`.
 - Si el correo no existe o la contraseña está mal, el mensaje es el mismo, para no revelar qué cuentas existen.
+- Las conversaciones, las notas de ánimo y los contactos se guardan **cifrados con AES-256-GCM** (`DATA_ENCRYPTION_KEY`). En MySQL no se pueden leer.
+- Cada usuario solo puede ver y modificar sus propios datos.
+
+## Cómo funciona el chat con Rayito
+1. Cada mensaje se **clasifica** primero con Claude Haiku. Si detecta posible riesgo, **Claude Sonnet** lo confirma.
+2. Según el nivel (criterios del documento "Criterios de riesgo Aurora"):
+   - **Sin riesgo:** conversación normal.
+   - **Moderado:** la respuesta trae `preguntar_aviso_psicologo: true`; la app pregunta y manda la decisión a `/chat/mensajes/{id}/aviso`. También muestra la línea de crisis y sugiere cita.
+   - **Muy alto:** se crea una **alerta automática** y la app muestra el botón de emergencia y la línea de crisis.
+   - Si la clasificación falla, por seguridad se trata como **moderado**.
+3. Rayito responde con Claude Haiku, ajustando el tono al nivel de riesgo y a si el usuario tiene 16–17 años.
+4. Límite de **20 mensajes gratis al día**. Si hay riesgo, Rayito responde aunque se haya llegado al límite.
+
+**Pendiente (no hecho todavía):**
+- El **envío real** de las alertas (llamada a la línea de crisis, aviso a autoridades o psicólogo). Por ahora la alerta se guarda con estado `creada` y destinos `pendiente`. Depende del convenio con la línea de crisis y del directorio de psicólogos (etapa 2).
+- El número oficial de la **línea de crisis** (`LINEA_CRISIS_TELEFONO`).
+- La aprobación final de los criterios de riesgo y del tono de Rayito por un **psicólogo con cédula**.
 
 ## Cómo correrlo en tu laptop (Windows)
 
@@ -45,6 +69,10 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 Abre `.env` en VS Code y llena:
 - `DATABASE_URL`: cambia `TU_CONTRASEÑA` por la del paso 1.
 - `JWT_SECRET`: pega la clave que imprimió el comando.
+- `DATA_ENCRYPTION_KEY`: genera una con
+  `python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`
+  y **guárdala en un lugar seguro**: si se pierde, los datos cifrados ya no se pueden leer.
+- `ANTHROPIC_API_KEY`: tu clave de la API de Claude (opcional; sin ella el chat responde 503).
 
 ### 4. Arrancar el servidor
 ```powershell
@@ -57,4 +85,4 @@ Abre **http://127.0.0.1:8000/docs**: ahí puedes probar cada ruta desde el naveg
 ```powershell
 pytest
 ```
-Las pruebas usan una base temporal en memoria; no tocan tu MySQL.
+Las pruebas usan una base temporal en memoria y una IA falsa: no tocan tu MySQL ni gastan saldo de la API.
