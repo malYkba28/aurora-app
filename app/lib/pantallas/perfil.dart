@@ -10,6 +10,8 @@ import '../widgets/comunes.dart';
 import '../widgets/grafica_animo.dart';
 import 'avatar.dart';
 import 'contactos.dart';
+import 'psicologo/admin.dart';
+import 'psicologo/panel.dart';
 import 'tutor.dart';
 
 /// Perfil: avatar, historial de ánimo, contactos de confianza, cerrar sesión y borrar cuenta (RF26).
@@ -144,6 +146,24 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context)
                         .push(MaterialPageRoute(builder: (_) => const TutorPantalla(editando: true))),
+                  ),
+                  const Divider(height: 1),
+                ],
+                ListTile(
+                  leading: const Icon(Icons.psychology_alt_outlined),
+                  title: Text(u['rol'] == 'psicologo' ? 'Panel del psicólogo' : 'Soy psicólogo'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const ModoPsicologoPantalla())),
+                ),
+                const Divider(height: 1),
+                if (u['rol'] == 'admin') ...[
+                  ListTile(
+                    leading: const Icon(Icons.admin_panel_settings_outlined),
+                    title: const Text('Administración'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const AdminPsicologosPantalla())),
                   ),
                   const Divider(height: 1),
                 ],
