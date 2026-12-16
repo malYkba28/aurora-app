@@ -19,3 +19,14 @@ String fechaCorta(DateTime f, {DateTime? ahora}) {
   if (diff == 1) return 'ayer ${hora(f)}';
   return '${_dias[f.weekday - 1]} ${f.day} ${_meses[f.month - 1]}';
 }
+
+/// Fecha que el backend ya manda en hora de Nayarit ("inicio_local"): se usa tal cual, sin convertir.
+DateTime fechaNayarit(String texto) => DateTime.parse(texto.replaceAll('Z', ''));
+
+/// "lunes 4 de enero"
+String diaLargo(DateTime f) {
+  const dias = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+    'noviembre', 'diciembre'];
+  return '${dias[f.weekday - 1]} ${f.day} de ${meses[f.month - 1]}';
+}
