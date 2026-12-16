@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../estado/sesion.dart';
 import '../tema.dart';
+import '../servicios/recordatorios.dart';
 import '../util/fechas.dart';
 import '../widgets/caritas.dart';
 import '../widgets/comunes.dart';
+import '../widgets/grafica_animo.dart';
 import 'avatar.dart';
 import 'contactos.dart';
 
@@ -20,6 +22,10 @@ class PerfilPantalla extends StatefulWidget {
 class _PerfilPantallaState extends State<PerfilPantalla> {
   Map<String, dynamic>? _avatar;
   List<Map<String, dynamic>> _animo = [];
+  Hora? _recordatorio; // null = apagado
+
+  static const kRecordatorio = 'recordatorio_animo';
+  Recordatorios get _rec => context.read<Recordatorios>();
 
   Sesion get _s => context.read<Sesion>();
 
@@ -27,6 +33,44 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
   void initState() {
     super.initState();
     _cargar();
+    _leerRecordatorio();
+  }
+
+  Future<void> _leerRecordatorio() async {
+    final h = Hora.leer(await _s.api.almacen.leer(kRecordatorio));
+    if (mounted) setState(() => _recordatorio = h);
+  }
+
+  Future<void> _cambiarRecordatorio(Hora? hora) async {
+    if (hora == null) {
+      await _rec.cancelar();
+      await _s.api.almacen.borrar(kRecordatorio);
+      if (mounted) setState(() => _recordatorio = null);
+      return;
+    }
+    final ok = await _rec.programar(hora);
+    if (!mounted) return;
+    if (!ok) {
+      mostrarError(context, 'Para recibir el recordatorio, permite las notificaciones de Aurora en tu celular.');
+      return;
+    }
+    await _s.api.almacen.escribir(kRecordatorio, hora.toString());
+    if (mounted) setState(() => _recordatorio = hora);
+  }
+
+  Future<void> _elegirHora() async {
+    final actual = _recordatorio ?? const Hora(20, 0);
+    final t = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: actual.hora, minute: actual.minuto),
+      helpText: 'Hora del recordatorio',
+    );
+    if (t != null) await _cambiarRecordatorio(Hora(t.hour, t.minute));
+  }
+
+  Future<void> _salir() async {
+    if (_recordatorio != null) await _cambiarRecordatorio(null);
+    await _s.cerrarSesion();
   }
 
   Future<void> _cargar() async {
@@ -49,6 +93,8 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
     if (contrasena == null) return;
     try {
       await _s.borrarCuenta(contrasena);
+      await _rec.cancelar();
+      await _s.api.almacen.borrar(kRecordatorio);
     } catch (e) {
       if (mounted) mostrarError(context, e);
     }
@@ -100,8 +146,39 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
               ]),
             ),
             const SizedBox(height: 16),
-            Text('Mi ánimo (últimos 30 días)', style: texto.titleMedium),
+            if (context.read<Recordatorios>().disponible) ...[
+              Card(
+                child: SwitchListTile(
+                  key: const Key('recordatorio_switch'),
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Recordatorio diario'),
+                  subtitle: Text(_recordatorio == null
+                      ? 'Un aviso al día para registrar tu ánimo'
+                      : 'Todos los días a las $_recordatorio'),
+                  value: _recordatorio != null,
+                  onChanged: (v) => v ? _elegirHora() : _cambiarRecordatorio(null),
+                ),
+              ),
+              if (_recordatorio != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: _elegirHora, child: const Text('Cambiar hora')),
+                ),
+              const SizedBox(height: 16),
+            ],
+            Text('Mi ánimo', style: texto.titleMedium),
             const SizedBox(height: 8),
+            if (_animo.isNotEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Últimas 2 semanas', style: texto.bodySmall),
+                    const SizedBox(height: 8),
+                    GraficaAnimo(registros: _animo),
+                  ]),
+                ),
+              ),
             if (_animo.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(12),
@@ -122,7 +199,7 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
               ),
             const SizedBox(height: 24),
             OutlinedButton.icon(
-              onPressed: s.cerrarSesion,
+              onPressed: _salir,
               icon: const Icon(Icons.logout),
               label: const Text('Cerrar sesión'),
             ),

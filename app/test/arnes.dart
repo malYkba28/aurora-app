@@ -1,3 +1,4 @@
+import 'package:aurora/servicios/recordatorios.dart';
 import 'package:aurora/widgets/lanzador.dart';
 import 'package:aurora/widgets/ubicador.dart';
 
@@ -48,3 +49,25 @@ class UbicadorFalso extends Ubicador {
 }
 
 const tepic = Ubicacion(21.504167, -104.894722, 12);
+
+class RecordatoriosFalsos implements Recordatorios {
+  RecordatoriosFalsos({this.disponible = true, this.permiso = true});
+  @override
+  final bool disponible;
+  bool permiso;
+  Hora? programado;
+  int cancelaciones = 0;
+
+  @override
+  Future<bool> programar(Hora hora) async {
+    if (!permiso) return false;
+    programado = hora;
+    return true;
+  }
+
+  @override
+  Future<void> cancelar() async {
+    programado = null;
+    cancelaciones++;
+  }
+}
