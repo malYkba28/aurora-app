@@ -34,6 +34,12 @@
 | `GET /psicologos` | Directorio de psicólogos aprobados, con filtros |
 | `GET /psicologos/{id}` y `/psicologos/{id}/horarios` | Perfil público y horarios libres |
 | `GET /admin/psicologos`, `POST /admin/psicologos/{id}/decision` | Solo admin: aprobar o rechazar psicólogos |
+| `POST /citas`, `GET /citas?como=paciente\|psicologo` | Agendar y ver citas |
+| `POST /citas/{id}/cancelar`, `/reprogramar`, `/cerrar`, `/calificar` | Cancelar (reembolso hasta 1 h antes), reprogramar, cerrar y calificar |
+| `GET/PUT /citas/{id}/nota` | Nota de sesión cifrada (solo el psicólogo) |
+| `GET /psicologos/yo/pacientes`, `POST .../{id}/respuesta` | Pacientes y aceptar o rechazar a uno nuevo |
+| `PUT /psicologos/{id}/permisos`, `GET /psicologos/yo/pacientes/{id}/animo` | Permiso del paciente para compartir su ánimo |
+| `GET /psicologos/yo/alertas` | Alertas de pacientes activos |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |

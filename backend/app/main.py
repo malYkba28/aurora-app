@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import get_settings
 
-from .routers import admin, animo, auth, chat, contactos, cuenta, cuestionarios, emergencia, psicologos
+from .routers import admin, animo, auth, chat, citas, contactos, cuenta, cuestionarios, emergencia, psicologos
 
 app = FastAPI(
     title="Aurora API",
@@ -34,6 +34,7 @@ app.include_router(chat.router)
 app.include_router(emergencia.router)
 app.include_router(cuenta.router)
 app.include_router(cuestionarios.router)
+app.include_router(citas.router)  # antes que psicologos: /psicologos/yo/... vs /psicologos/{id}
 app.include_router(psicologos.router)
 app.include_router(admin.router)
 
