@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     # Mientras no esté conectado el proveedor de verificación de INE, en DESARROLLO se puede poner
     # REQUERIR_INE=false para que el registro no se quede detenido en ese paso. En producción: true.
     requerir_ine: bool = True
+    # Igual para el cuestionario inicial mientras no se carguen los textos oficiales (solo desarrollo).
+    requerir_cuestionario: bool = True
+
+    # Orígenes permitidos para la versión web de la app (CORS), separados por coma.
+    # En desarrollo se permite cualquier puerto de localhost / 127.0.0.1.
+    cors_origenes: str = ""
 
     # Límites (RF43, RF14b)
     mensajes_gratis_por_dia: int = 20

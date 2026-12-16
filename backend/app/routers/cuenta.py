@@ -38,7 +38,8 @@ def _pasos(db: Session, u: Usuario) -> dict:
         "ine_verificada": u.ine_verificada,
         "requerir_ine": get_settings().requerir_ine,
         "acepto_terminos": u.acepto_terminos_en is not None and u.acepto_privacidad_en is not None,
-        "cuestionario_completado": cuestionario_inicial_completo(db, u.id),
+        "cuestionario_completado": (cuestionario_inicial_completo(db, u.id)
+                                    or not get_settings().requerir_cuestionario),
         "avatar_creado": db.get(Avatar, u.id) is not None,
     }
 

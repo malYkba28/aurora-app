@@ -100,3 +100,22 @@ def test_borrar_cuenta_conserva_alertas_anonimas(client):
     assert db.query(RegistroAnimo).count() == 0
     assert db.query(ContactoConfianza).count() == 0
     assert db.query(MensajeIA).count() == 0
+
+
+def test_cors_permite_localhost(client):
+    r = client.options("/auth/login", headers={"Origin": "http://localhost:5173",
+                                               "Access-Control-Request-Method": "POST"})
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    r = client.options("/auth/login", headers={"Origin": "https://sitio-malo.com",
+                                               "Access-Control-Request-Method": "POST"})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_cuestionario_se_puede_saltar_en_desarrollo(client, monkeypatch):
+    from app.config import get_settings
+    h = usuario_con_sesion(client)
+    client.post("/cuenta/aceptar-terminos", json={"terminos": True, "privacidad": True}, headers=h)
+    monkeypatch.setattr(get_settings(), "requerir_ine", False)
+    assert client.get("/cuenta/estado", headers=h).json()["siguiente_paso"] == "cuestionario"
+    monkeypatch.setattr(get_settings(), "requerir_cuestionario", False)
+    assert client.get("/cuenta/estado", headers=h).json()["siguiente_paso"] == "crear_avatar"

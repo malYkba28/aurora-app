@@ -5,6 +5,9 @@ Documentación interactiva:  http://127.0.0.1:8000/docs
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from .config import get_settings
 
 from .routers import animo, auth, chat, contactos, cuenta, cuestionarios, emergencia
 
@@ -12,6 +15,16 @@ app = FastAPI(
     title="Aurora API",
     version="0.2.0",
     description="Backend de Aurora, app de acompañamiento emocional con Rayito.",
+)
+
+# CORS: necesario para la versión web de la app (Flutter web), que corre en otro puerto
+_origenes = [o.strip() for o in get_settings().cors_origenes.split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origenes,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(auth.router)

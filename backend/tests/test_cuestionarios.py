@@ -134,6 +134,17 @@ def test_sin_textos_oficiales_responde_503(client, db):
     assert client.get("/cuestionarios/inicial", headers=h).status_code == 503
 
 
+def test_api_marca_preguntas_de_riesgo_y_agudeza(client, db):
+    sembrar(db)
+    h = usuario_con_sesion(client)
+    phq = client.get("/cuestionarios/inicial", headers=h).json()[0]["preguntas"]
+    riesgo = [p["orden"] for p in phq if p["es_tamizaje_riesgo"]]
+    agudeza = [p["orden"] for p in phq if p["solo_si_hay_riesgo"]]
+    assert riesgo == [9, 10, 11, 12, 13] and agudeza == [14]
+    comp = client.get("/cuestionarios/complementarias", headers=h).json()["preguntas"]
+    assert not comp[6]["es_tamizaje_riesgo"] and comp[6]["solo_si_hay_riesgo"]
+
+
 def test_flujo_negativo_y_estado_de_cuenta(client, db):
     sembrar(db)
     h = usuario_con_sesion(client)

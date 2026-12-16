@@ -38,6 +38,7 @@ class PreguntaOut(BaseModel):
     texto: str
     tipo_respuesta: str
     opciones: list[str] | None
+    es_tamizaje_riesgo: bool = Field(description="True si una respuesta distinta de 0 cuenta como tamizaje positivo")
     solo_si_hay_riesgo: bool = Field(description="True en la pregunta de agudeza: se muestra solo si alguna de riesgo fue sí")
 
 
@@ -108,6 +109,7 @@ def _out(c: Cuestionario, preguntas: list[Pregunta]) -> CuestionarioOut:
     return CuestionarioOut(codigo=c.codigo, nombre=c.nombre, preguntas=[
         PreguntaOut(id=p.id, orden=p.orden, texto=p.texto, tipo_respuesta=p.tipo_respuesta,
                     opciones=p.opciones if p.tipo_respuesta != "si_no" else (p.opciones or ["No", "Sí"]),
+                    es_tamizaje_riesgo=p.es_tamizaje_riesgo and not p.es_agudeza,
                     solo_si_hay_riesgo=p.es_agudeza) for p in preguntas])
 
 
