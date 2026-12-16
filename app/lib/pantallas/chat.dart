@@ -11,6 +11,7 @@ import '../widgets/comunes.dart';
 import '../widgets/lanzador.dart';
 import '../widgets/rayito.dart';
 import 'emergencia.dart';
+import 'juegos.dart';
 
 /// Un elemento de la conversación: mensaje o tarjeta de ayuda.
 class _Item {
@@ -211,6 +212,17 @@ class _ChatPantallaState extends State<ChatPantalla> {
         ),
         const Divider(height: 1),
         Expanded(child: _lista()),
+        if (_restantes == 0)
+          Material(
+            key: const Key('chat_limite'),
+            color: ColoresAurora.lavanda.withValues(alpha: 0.25),
+            child: ListTile(
+              dense: true,
+              leading: const Icon(Icons.air),
+              title: const Text('Llegaste a los mensajes de hoy. Los ejercicios de relajación siguen disponibles.'),
+              trailing: TextButton(onPressed: () => abrirRespiracion(context), child: const Text('Respirar')),
+            ),
+          ),
         _barraEntrada(),
       ],
     );
@@ -239,6 +251,21 @@ class _ChatPantallaState extends State<ChatPantalla> {
             const SizedBox(height: 12),
             Text('Hola, ${context.read<Sesion>().nombreCorto}. ¿Cómo te fue hoy? Cuéntame lo que quieras.',
                 textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+              ActionChip(
+                label: const Text('Quiero desahogarme'),
+                onPressed: () {
+                  _entrada.text = 'Quiero desahogarme';
+                  _enviar();
+                },
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.air, size: 18),
+                label: const Text('Necesito calmarme'),
+                onPressed: () => abrirRespiracion(context),
+              ),
+            ]),
           ]),
         ),
       );
@@ -379,6 +406,12 @@ class _TarjetaAyuda extends StatelessWidget {
               icon: const Icon(Icons.call),
               label: Text('Llamar a $nombre'),
             ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: () => abrirRespiracion(context),
+            icon: const Icon(Icons.air),
+            label: const Text('Respirar juntos un momento'),
+          ),
         ]),
       ),
     );
