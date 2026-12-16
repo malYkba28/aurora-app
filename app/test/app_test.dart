@@ -41,7 +41,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await sesion.iniciar();
-    await t.pumpWidget(AuroraApp(sesion: sesion, lanzador: lanzador, ubicador: UbicadorFalso(ubicacionFalsa)));
+    await t.pumpWidget(AuroraApp(sesion: sesion, lanzador: lanzador, ubicador: UbicadorFalso(ubicacionFalsa), recordatorios: RecordatoriosFalsos(disponible: false)));
     await t.pump(const Duration(milliseconds: 400));
   }
 
