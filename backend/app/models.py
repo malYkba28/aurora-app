@@ -4,7 +4,8 @@ Reflejan las tablas creadas por database/01_esquema_etapa1.sql.
 El esquema real lo manda ese script: aquí no se crean tablas en producción.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
+from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
@@ -16,8 +17,11 @@ from sqlalchemy import (
     Integer,
     JSON,
     LargeBinary,
+    Numeric,
     SmallInteger,
     String,
+    Text,
+    Time,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -254,3 +258,105 @@ class RespuestaCuestionario(Base):
     pregunta_id: Mapped[int] = mapped_column(ForeignKey("preguntas.id"), primary_key=True)
     valor: Mapped[int | None] = mapped_column(SmallInteger)
     texto: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
+
+
+# ---------------- Etapa 2: psicólogos, agenda y citas (database/05_psicologos_y_citas.sql) ----------------
+
+MODALIDADES = ("presencial", "videollamada", "ambas")
+
+
+class Psicologo(Base):
+    __tablename__ = "psicologos"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"), unique=True)
+    cedula: Mapped[str] = mapped_column(String(20), unique=True)
+    especialidad: Mapped[str] = mapped_column(String(80))
+    descripcion: Mapped[str | None] = mapped_column(Text)
+    precio_mxn: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    modalidad: Mapped[str] = mapped_column(Enum(*MODALIDADES, name="modalidad_psi"))
+    direccion_consultorio: Mapped[str | None] = mapped_column(String(255))
+    municipio: Mapped[str | None] = mapped_column(String(80))
+    duracion_cita_min: Mapped[int] = mapped_column(SmallInteger, default=50)
+    estado: Mapped[str] = mapped_column(
+        Enum("pendiente", "aprobado", "rechazado", "suspendido", name="estado_psi"), default="pendiente")
+    motivo_rechazo: Mapped[str | None] = mapped_column(String(255))
+    datos_bancarios: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Disponibilidad(Base):
+    __tablename__ = "disponibilidad"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
+    dia_semana: Mapped[int] = mapped_column(SmallInteger)  # 0 = lunes
+    hora_inicio: Mapped[time] = mapped_column(Time)
+    hora_fin: Mapped[time] = mapped_column(Time)
+
+
+class DiaBloqueado(Base):
+    __tablename__ = "dias_bloqueados"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
+    fecha_inicio: Mapped[date] = mapped_column(Date)
+    fecha_fin: Mapped[date] = mapped_column(Date)
+    motivo: Mapped[str | None] = mapped_column(String(120))
+
+
+RAZONES_RECHAZO = ("agenda_llena", "fuera_especialidad", "conflicto_interes", "otra")
+
+
+class RelacionPaciente(Base):
+    __tablename__ = "relacion_paciente"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
+    estado: Mapped[str] = mapped_column(
+        Enum("pendiente", "activa", "rechazada", "terminada", name="estado_rel"), default="pendiente")
+    razon_rechazo: Mapped[str | None] = mapped_column(Enum(*RAZONES_RECHAZO, name="razon_rechazo"))
+    explicacion: Mapped[str | None] = mapped_column(String(255))
+    permiso_animo: Mapped[bool] = mapped_column(Boolean, default=False)
+    permiso_chats: Mapped[bool] = mapped_column(Boolean, default=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Cita(Base):
+    __tablename__ = "citas"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
+    inicio: Mapped[datetime] = mapped_column(DateTime)  # UTC
+    fin: Mapped[datetime] = mapped_column(DateTime)  # UTC
+    modalidad: Mapped[str] = mapped_column(Enum("presencial", "videollamada", name="modalidad_cita"))
+    estado: Mapped[str] = mapped_column(
+        Enum("agendada", "cancelada", "completada", "no_se_presento", name="estado_cita"), default="agendada")
+    cancelada_por: Mapped[str | None] = mapped_column(Enum("usuario", "psicologo", name="cancelada_por"))
+    cancelada_en: Mapped[datetime | None] = mapped_column(DateTime)
+    precio_mxn: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    pago_estado: Mapped[str] = mapped_column(
+        Enum("sin_pago", "pendiente", "pagado", "reembolsado", name="pago_estado"), default="sin_pago")
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Calificacion(Base):
+    __tablename__ = "calificaciones"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    cita_id: Mapped[int] = mapped_column(IdType, ForeignKey("citas.id", ondelete="CASCADE"), unique=True)
+    estrellas: Mapped[int] = mapped_column(SmallInteger)
+    comentario: Mapped[str | None] = mapped_column(String(500))
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class NotaSesion(Base):
+    __tablename__ = "notas_sesion"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    cita_id: Mapped[int] = mapped_column(IdType, ForeignKey("citas.id", ondelete="CASCADE"), unique=True)
+    psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
+    texto: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
