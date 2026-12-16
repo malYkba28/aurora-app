@@ -1,4 +1,5 @@
 import 'package:aurora/widgets/lanzador.dart';
+import 'package:aurora/widgets/ubicador.dart';
 
 /// Datos y dobles compartidos por las pruebas de pantallas.
 class LanzadorFalso extends Lanzador {
@@ -38,3 +39,12 @@ const usuario = {
 
 const linea = {'nombre': 'Línea de la Vida', 'telefono': '8009112000'};
 
+
+class UbicadorFalso extends Ubicador {
+  const UbicadorFalso([this.ubicacion]);
+  final Ubicacion? ubicacion;
+  @override
+  Future<Ubicacion?> obtener({Duration limite = const Duration(seconds: 8)}) async => ubicacion;
+}
+
+const tepic = Ubicacion(21.504167, -104.894722, 12);

@@ -13,6 +13,7 @@ import 'pantallas/ine.dart';
 import 'pantallas/terminos.dart';
 import 'tema.dart';
 import 'widgets/lanzador.dart';
+import 'widgets/ubicador.dart';
 import 'widgets/rayito.dart';
 
 void main() {
@@ -21,9 +22,15 @@ void main() {
 }
 
 class AuroraApp extends StatelessWidget {
-  const AuroraApp({super.key, required this.sesion, this.lanzador = const Lanzador()});
+  const AuroraApp({
+    super.key,
+    required this.sesion,
+    this.lanzador = const Lanzador(),
+    this.ubicador = const Ubicador(),
+  });
   final Sesion sesion;
   final Lanzador lanzador;
+  final Ubicador ubicador;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +38,7 @@ class AuroraApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider.value(value: sesion),
         Provider.value(value: lanzador),
+        Provider.value(value: ubicador),
       ],
       child: MaterialApp(
         title: 'Aurora',
