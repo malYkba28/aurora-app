@@ -5,6 +5,7 @@ import '../estado/sesion.dart';
 import '../widgets/boton_emergencia.dart';
 import 'chat.dart';
 import 'inicio.dart';
+import 'juegos.dart';
 import 'perfil.dart';
 import 'proximamente.dart';
 
@@ -36,11 +37,17 @@ class _ContenedorPantallaState extends State<ContenedorPantalla> {
           InicioPantalla(irAlChat: () => setState(() => _i = 1)),
           const ChatPantalla(),
           const ProximamentePantalla(titulo: 'Agenda', descripcion: 'Aquí podrás agendar con un psicólogo.'),
-          const ProximamentePantalla(titulo: 'Juegos', descripcion: 'Minijuegos para relajarte.'),
+          const JuegosPantalla(),
           const PerfilPantalla(),
         ];
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: _i, children: paginas)),
+      body: SafeArea(
+        child: IndexedStack(
+          index: _i,
+          // las pestañas que no se ven no animan (ahorra batería)
+          children: [for (var j = 0; j < paginas.length; j++) TickerMode(enabled: j == _i, child: paginas[j])],
+        ),
+      ),
       // En el chat el botón de emergencia va en el encabezado para no tapar el campo de texto
       floatingActionButton: _i == 1 ? null : const BotonEmergencia(),
       bottomNavigationBar: NavigationBar(

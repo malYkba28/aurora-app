@@ -6,6 +6,7 @@ import '../tema.dart';
 import '../widgets/caritas.dart';
 import '../widgets/comunes.dart';
 import '../widgets/rayito.dart';
+import 'juegos.dart';
 
 /// Inicio: saludo de Rayito, registro de ánimo con caritas (RF05) y acceso al chat.
 class InicioPantalla extends StatefulWidget {
@@ -150,6 +151,17 @@ class _InicioPantallaState extends State<InicioPantalla> {
               onPressed: widget.irAlChat,
               icon: const Icon(Icons.chat_bubble_outline),
               label: const Text('Platicar con Rayito'),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                key: const Key('ejercicio_dia'),
+                leading: const CircleAvatar(backgroundColor: ColoresAurora.sol, child: Icon(Icons.air)),
+                title: const Text('Ejercicio del día'),
+                subtitle: const Text('Un minuto de respiración con el globo'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => abrirRespiracion(context),
+              ),
             ),
             const SizedBox(height: 24),
             Text('Recuerda: Aurora te acompaña, pero no sustituye a un profesional.',
