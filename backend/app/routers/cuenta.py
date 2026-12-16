@@ -3,6 +3,7 @@
 RF07 (avatar), RF26 (borrar cuenta), RF36 (términos), RF43/RF46 (límites diarios).
 """
 
+import re
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -12,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Alerta, Avatar, BitacoraAcceso, UsoDiario, Usuario
+from ..cifrado import cifrar, descifrar
+from ..models import Alerta, Avatar, BitacoraAcceso, Tutor, UsoDiario, Usuario
 from ..security import ahora_utc, verificar_contrasena
 from .auth import calcular_edad, usuario_actual
 from .cuestionarios import cuestionario_inicial_completo
@@ -27,14 +29,26 @@ MAX_CONFIG_AVATAR = 4000  # caracteres del JSON de configuración
 class EstadoCuenta(BaseModel):
     ine_verificada: bool
     es_menor: bool
+    tutor_registrado: bool = Field(description="Solo cuenta para 16 y 17 años: datos y permiso del tutor")
     acepto_terminos: bool
     cuestionario_completado: bool
     avatar_creado: bool
     siguiente_paso: str = Field(description="verificar_ine | aceptar_terminos | cuestionario | crear_avatar | listo")
 
 
+def _es_menor(u: Usuario) -> bool:
+    return calcular_edad(u.fecha_nacimiento) < get_settings().edad_mayoria
+
+
+def _tutor_listo(db: Session, u: Usuario) -> bool:
+    t = db.query(Tutor).filter(Tutor.usuario_id == u.id).first()
+    return t is not None and t.consentimiento_dado
+
+
 def _pasos(db: Session, u: Usuario) -> dict:
     return {
+        "es_menor": _es_menor(u),
+        "tutor_registrado": _tutor_listo(db, u),
         "ine_verificada": u.ine_verificada,
         "requerir_ine": get_settings().requerir_ine,
         "acepto_terminos": u.acepto_terminos_en is not None and u.acepto_privacidad_en is not None,
@@ -46,6 +60,8 @@ def _pasos(db: Session, u: Usuario) -> dict:
 
 def siguiente_paso(p: dict) -> str:
     """Orden del flujo de la primera vez (documento de requisitos)."""
+    if p.get("es_menor") and not p.get("tutor_registrado"):
+        return "datos_tutor"  # 16 y 17 años: primero los datos y el permiso del tutor (RF02)
     if not p["ine_verificada"] and p.get("requerir_ine", True):
         return "verificar_ine"
     if not p["acepto_terminos"]:
@@ -61,8 +77,71 @@ def siguiente_paso(p: dict) -> str:
 def estado(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)) -> EstadoCuenta:
     p = _pasos(db, usuario)
     return EstadoCuenta(**{k: v for k, v in p.items() if k in EstadoCuenta.model_fields},
-                        es_menor=calcular_edad(usuario.fecha_nacimiento) < get_settings().edad_mayoria,
                         siguiente_paso=siguiente_paso(p))
+
+
+# ---------- Tutor (16 y 17 años, RF02) ----------
+
+_TELEFONO = r"^\+?[0-9]{10,15}$"
+
+
+class TutorIn(BaseModel):
+    nombre: str = Field(min_length=3, max_length=120)
+    telefono: str
+    consentimiento: bool = Field(description="El tutor dio su permiso para que el menor use Aurora")
+
+    @field_validator("nombre")
+    @classmethod
+    def limpiar_nombre(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("telefono")
+    @classmethod
+    def validar_telefono(cls, v: str) -> str:
+        v = re.sub(r"[\s\-()]", "", v)
+        if not re.match(_TELEFONO, v):
+            raise ValueError("Teléfono inválido")
+        return v
+
+
+class TutorOut(BaseModel):
+    nombre: str
+    telefono: str | None
+    consentimiento_dado: bool
+    ine_verificada: bool
+
+
+def _tutor_out(t: Tutor) -> TutorOut:
+    return TutorOut(nombre=descifrar(t.nombre_tutor), telefono=descifrar(t.telefono_tutor),
+                    consentimiento_dado=t.consentimiento_dado, ine_verificada=t.verificacion_ine_id is not None)
+
+
+@router.get("/cuenta/tutor", response_model=TutorOut)
+def ver_tutor(usuario: Usuario = Depends(usuario_actual), db: Session = Depends(get_db)) -> TutorOut:
+    t = db.query(Tutor).filter(Tutor.usuario_id == usuario.id).first()
+    if t is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Todavía no registras a tu tutor")
+    return _tutor_out(t)
+
+
+@router.put("/cuenta/tutor", response_model=TutorOut)
+def guardar_tutor(datos: TutorIn, usuario: Usuario = Depends(usuario_actual),
+                  db: Session = Depends(get_db)) -> TutorOut:
+    """PENDIENTE: la verificación de la INE del tutor llega con el proveedor de INE."""
+    if not _es_menor(usuario):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Solo las cuentas de 16 y 17 años registran tutor")
+    if not datos.consentimiento:
+        raise HTTPException(422, "Se necesita el permiso de tu madre, padre o tutor")
+    t = db.query(Tutor).filter(Tutor.usuario_id == usuario.id).first()
+    if t is None:
+        t = Tutor(usuario_id=usuario.id, creado_en=ahora_utc())
+        db.add(t)
+    t.nombre_tutor = cifrar(datos.nombre)
+    t.telefono_tutor = cifrar(datos.telefono)
+    t.consentimiento_dado = True
+    t.consentimiento_en = t.consentimiento_en or ahora_utc()
+    db.commit()
+    return _tutor_out(t)
 
 
 # ---------- Términos y aviso de privacidad ----------

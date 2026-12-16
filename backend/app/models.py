@@ -85,6 +85,20 @@ NIVELES_RIESGO = ("sin_riesgo", "moderado", "muy_alto")
 TIPOS_RIESGO = ("ninguno", "pensamientos_muerte", "autolesiones", "intencion_suicida", "dano_otros")
 
 
+class Tutor(Base):
+    """Madre, padre o tutor de un usuario de 16 o 17 años (RF02)."""
+    __tablename__ = "tutores"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"), unique=True)
+    nombre_tutor: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    telefono_tutor: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
+    verificacion_ine_id: Mapped[int | None] = mapped_column(IdType)
+    consentimiento_dado: Mapped[bool] = mapped_column(Boolean, default=False)
+    consentimiento_en: Mapped[datetime | None] = mapped_column(DateTime)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class Conversacion(Base):
     __tablename__ = "conversaciones"
 
@@ -103,6 +117,21 @@ class MensajeIA(Base):
     nivel_riesgo: Mapped[str | None] = mapped_column(Enum(*NIVELES_RIESGO, name="nivel_riesgo"))
     tipo_riesgo: Mapped[str | None] = mapped_column(Enum(*TIPOS_RIESGO, name="tipo_riesgo"))
     modelo: Mapped[str | None] = mapped_column(String(50))
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+MOTIVOS_REPORTE = ("no_ayudo", "incorrecta", "riesgosa", "otra")
+
+
+class ReporteRespuesta(Base):
+    """El usuario marca una respuesta de Rayito como mala o riesgosa (RF38)."""
+    __tablename__ = "reportes_respuestas"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    mensaje_id: Mapped[int] = mapped_column(IdType, ForeignKey("mensajes_ia.id", ondelete="CASCADE"), unique=True)
+    motivo: Mapped[str] = mapped_column(Enum(*MOTIVOS_REPORTE, name="motivo_reporte"))
+    comentario: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
+    revisado: Mapped[bool] = mapped_column(Boolean, default=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 

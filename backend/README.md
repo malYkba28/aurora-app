@@ -20,11 +20,13 @@
 | `POST /emergencia` | Botón de emergencia: registra la alerta con ubicación (requiere `confirmado: true`) |
 | `POST /emergencia/{id}/contactos` | Después de la emergencia: avisar o no a los contactos de confianza |
 | `GET /emergencia/datos-sin-conexion` | Línea de crisis, contactos y texto del SMS para usar el botón sin internet |
-| `GET /cuenta/estado` | Qué paso del registro falta (INE, términos, cuestionario, avatar) |
+| `GET /cuenta/estado` | Qué paso del registro falta (tutor, INE, términos, cuestionario, avatar) |
+| `GET/PUT /cuenta/tutor` | Datos y permiso del tutor (solo 16 y 17 años) |
 | `POST /cuenta/aceptar-terminos` | Aceptar términos y aviso de privacidad |
 | `GET /avatar` · `PUT /avatar` | Ver o guardar el avatar (2D en la etapa 1) |
 | `GET /cuenta/uso` | Mensajes usados y restantes hoy |
 | `DELETE /cuenta` | Borrar la cuenta (pide contraseña y escribir "BORRAR"); las alertas quedan anónimas |
+| `POST /chat/mensajes/{id}/reporte` | Reportar una respuesta de Rayito (RF38) |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |

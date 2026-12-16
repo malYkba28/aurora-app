@@ -17,7 +17,7 @@ def test_siguiente_paso_en_orden():
 def test_estado_inicial(client):
     h = usuario_con_sesion(client, edad=17)
     d = client.get("/cuenta/estado", headers=h).json()
-    assert d["siguiente_paso"] == "verificar_ine" and d["es_menor"] is True
+    assert d["siguiente_paso"] == "datos_tutor" and d["es_menor"] is True  # 17 años: primero el tutor
 
 
 def test_aceptar_terminos(client):

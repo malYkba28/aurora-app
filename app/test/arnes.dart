@@ -23,6 +23,7 @@ Map<String, dynamic> estado(String paso) => {
       'ine_verificada': true,
       'requerir_ine': false,
       'acepto_terminos': paso != 'aceptar_terminos',
+      'tutor_registrado': paso != 'datos_tutor',
       'cuestionario_completado': paso == 'crear_avatar' || paso == 'listo',
       'avatar_creado': paso == 'listo',
       'siguiente_paso': paso,

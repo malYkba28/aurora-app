@@ -11,6 +11,8 @@ from ..cifrado import cifrar, descifrar
 from ..config import get_settings
 from ..db import get_db
 from ..models import (
+    MOTIVOS_REPORTE,
+    ReporteRespuesta,
     Alerta,
     AlertaDestino,
     AplicacionCuestionario,
@@ -305,3 +307,34 @@ def responder_aviso(mensaje_id: int, datos: AvisoIn, usuario: Usuario = Depends(
                            [("psicologo", "notificacion")])
     db.commit()
     return AvisoOut(alerta_id=alerta.id, mensaje="Gracias por confiar. Avisaremos a un psicólogo para que te contacte.")
+
+
+# ---------- Reportar una respuesta de Rayito (RF38) ----------
+
+class ReporteIn(BaseModel):
+    motivo: str = Field(pattern="^(" + "|".join(MOTIVOS_REPORTE) + ")$")
+    comentario: str | None = Field(default=None, max_length=500)
+
+
+class ReporteOut(BaseModel):
+    id: int
+    mensaje: str
+
+
+@router.post("/mensajes/{mensaje_id}/reporte", response_model=ReporteOut, status_code=status.HTTP_201_CREATED)
+def reportar(mensaje_id: int, datos: ReporteIn, usuario: Usuario = Depends(usuario_actual),
+             db: Session = Depends(get_db)) -> ReporteOut:
+    """Solo respuestas de Rayito de una conversación propia. El desarrollador revisa los reportes (RF38)."""
+    m = db.get(MensajeIA, mensaje_id)
+    if m is None or m.emisor != "rayito":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Mensaje no encontrado")
+    _conversacion_propia(db, usuario, m.conversacion_id)
+    ya = db.scalars(select(ReporteRespuesta).where(ReporteRespuesta.mensaje_id == m.id)).first()
+    if ya is not None:
+        return ReporteOut(id=ya.id, mensaje="Ya habías reportado esta respuesta. Gracias.")
+    comentario = datos.comentario.strip() if datos.comentario else None
+    r = ReporteRespuesta(mensaje_id=m.id, motivo=datos.motivo, comentario=cifrar(comentario) if comentario else None,
+                         creado_en=ahora_utc())
+    db.add(r)
+    db.commit()
+    return ReporteOut(id=r.id, mensaje="Gracias. Revisaremos esta respuesta para que Rayito mejore.")

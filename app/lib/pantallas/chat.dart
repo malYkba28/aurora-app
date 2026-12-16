@@ -15,13 +15,10 @@ import 'juegos.dart';
 
 /// Un elemento de la conversación: mensaje o tarjeta de ayuda.
 class _Item {
-  _Item.mensaje(this.emisor, this.texto, this.fecha, {this.enviando = false}) : acciones = null;
-  _Item.ayuda(this.acciones)
-      : emisor = 'ayuda',
-        texto = '',
-        fecha = null,
-        enviando = false;
+  _Item.mensaje(this.emisor, this.texto, this.fecha, {this.enviando = false, this.id}) : acciones = null;
+  _Item.ayuda(this.acciones) : id = null, emisor = 'ayuda', texto = '', fecha = null, enviando = false;
 
+  final int? id; // id del mensaje en el backend
   final String emisor; // usuario | rayito | ayuda
   final String texto;
   final DateTime? fecha;
@@ -65,7 +62,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
     super.dispose();
   }
 
-  Future<void> _cargar() async {
+  Future<void> _cargar([int? conversacionId]) async {
     setState(() {
       _cargando = true;
       _error = null;
@@ -75,12 +72,20 @@ class _ChatPantallaState extends State<ChatPantalla> {
       final uso = await _s.api.get('/cuenta/uso') as Map<String, dynamic>;
       _restantes = uso['mensajes_restantes'] as int?;
       _items.clear();
+      _conversacion = null;
       if (convs.isNotEmpty) {
-        _conversacion = convs.first['id'] as int;
+        _conversacion = conversacionId ?? convs.first['id'] as int;
         final msgs = (await _s.api.get('/chat/conversaciones/$_conversacion/mensajes') as List)
             .cast<Map<String, dynamic>>();
         for (final m in msgs) {
-          _items.add(_Item.mensaje(m['emisor'] as String, m['texto'] as String, fechaLocal(m['creado_en'] as String)));
+          _items.add(
+            _Item.mensaje(
+              m['emisor'] as String,
+              m['texto'] as String,
+              fechaLocal(m['creado_en'] as String),
+              id: m['id'] as int,
+            ),
+          );
         }
       }
     } on ApiError catch (e) {
@@ -119,14 +124,21 @@ class _ChatPantallaState extends State<ChatPantalla> {
         final c = await _s.api.post('/chat/conversaciones') as Map<String, dynamic>;
         _conversacion = c['id'] as int;
       }
-      final r = await _s.api.post('/chat/conversaciones/$_conversacion/mensajes', {'texto': texto})
-          as Map<String, dynamic>;
+      final r =
+          await _s.api.post('/chat/conversaciones/$_conversacion/mensajes', {'texto': texto}) as Map<String, dynamic>;
       final resp = r['respuesta'] as Map<String, dynamic>;
       final acciones = (r['acciones'] as Map).cast<String, dynamic>();
       setState(() {
         item.enviando = false;
         _restantes = r['mensajes_restantes_hoy'] as int?;
-        _items.add(_Item.mensaje('rayito', resp['texto'] as String, fechaLocal(resp['creado_en'] as String)));
+        _items.add(
+          _Item.mensaje(
+            'rayito',
+            resp['texto'] as String,
+            fechaLocal(resp['creado_en'] as String),
+            id: resp['id'] as int,
+          ),
+        );
         if (acciones['mostrar_linea_crisis'] == true || acciones['mostrar_boton_emergencia'] == true) {
           _items.add(_Item.ayuda(acciones));
         }
@@ -162,10 +174,75 @@ class _ChatPantallaState extends State<ChatPantalla> {
       ),
     );
     try {
-      final r = await _s.api.post('/chat/mensajes/$mensajeId/aviso', {'acepta': acepta ?? false})
-          as Map<String, dynamic>;
+      final r =
+          await _s.api.post('/chat/mensajes/$mensajeId/aviso', {'acepta': acepta ?? false}) as Map<String, dynamic>;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['mensaje'] as String)));
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  Future<void> _historial() async {
+    List<Map<String, dynamic>> convs;
+    try {
+      convs = (await _s.api.get('/chat/conversaciones') as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+      return;
+    }
+    if (!mounted) return;
+    final elegida = await showModalBottomSheet<int>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: convs.isEmpty
+            ? const Padding(padding: EdgeInsets.all(24), child: Text('Todavía no tienes conversaciones.'))
+            : ListView(
+                shrinkWrap: true,
+                children: [
+                  const ListTile(title: Text('Tus conversaciones')),
+                  for (final c in convs)
+                    ListTile(
+                      leading: Icon(c['id'] == _conversacion ? Icons.chat_bubble : Icons.chat_bubble_outline),
+                      title: Text('Conversación del ${fechaCorta(fechaLocal(c['iniciada_en'] as String))}'),
+                      selected: c['id'] == _conversacion,
+                      onTap: () => Navigator.pop(ctx, c['id'] as int),
+                    ),
+                ],
+              ),
+      ),
+    );
+    if (elegida != null && elegida != _conversacion) await _cargar(elegida);
+  }
+
+  Future<void> _reportar(_Item it) async {
+    const motivos = {
+      'no_ayudo': 'No me ayudó',
+      'incorrecta': 'Dijo algo incorrecto',
+      'riesgosa': 'Dijo algo que me hizo sentir mal o en riesgo',
+      'otra': 'Otra razón',
+    };
+    final motivo = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Reportar esta respuesta'),
+              subtitle: Text('Nos ayuda a revisar y mejorar a Rayito.'),
+            ),
+            for (final m in motivos.entries) ListTile(title: Text(m.value), onTap: () => Navigator.pop(ctx, m.key)),
+          ],
+        ),
+      ),
+    );
+    if (motivo == null) return;
+    try {
+      final r = await _s.api.post('/chat/mensajes/${it.id}/reporte', {'motivo': motivo}) as Map<String, dynamic>;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['mensaje'] as String)));
+      }
     } catch (e) {
       if (mounted) mostrarError(context, e);
     }
@@ -174,8 +251,11 @@ class _ChatPantallaState extends State<ChatPantalla> {
   void _bajar() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
-        _scroll.animateTo(_scroll.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
@@ -188,26 +268,39 @@ class _ChatPantallaState extends State<ChatPantalla> {
           color: ColoresAurora.crema,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Row(children: [
-              const Rayito(tamano: 36, animado: false),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text('Rayito', style: Theme.of(context).textTheme.titleMedium),
-                  if (_restantes != null)
-                    Text('$_restantes mensajes hoy',
-                        key: const Key('chat_restantes'),
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall),
-                ]),
-              ),
-              IconButton(
-                tooltip: 'Nueva conversación',
-                onPressed: _enviando ? null : _nuevaConversacion,
-                icon: const Icon(Icons.add_comment_outlined),
-              ),
-              const BotonEmergencia(compacto: true),
-            ]),
+            child: Row(
+              children: [
+                const Rayito(tamano: 36, animado: false),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Rayito', style: Theme.of(context).textTheme.titleMedium),
+                      if (_restantes != null)
+                        Text(
+                          '$_restantes mensajes hoy',
+                          key: const Key('chat_restantes'),
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Conversaciones anteriores',
+                  onPressed: _enviando ? null : _historial,
+                  icon: const Icon(Icons.history),
+                ),
+                IconButton(
+                  tooltip: 'Nueva conversación',
+                  onPressed: _enviando ? null : _nuevaConversacion,
+                  icon: const Icon(Icons.add_comment_outlined),
+                ),
+                const BotonEmergencia(compacto: true),
+              ],
+            ),
           ),
         ),
         const Divider(height: 1),
@@ -234,11 +327,14 @@ class _ChatPantallaState extends State<ChatPantalla> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_error!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: _cargar, child: const Text('Intentar de nuevo')),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: _cargar, child: const Text('Intentar de nuevo')),
+            ],
+          ),
         ),
       );
     }
@@ -246,27 +342,37 @@ class _ChatPantallaState extends State<ChatPantalla> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Rayito(tamano: 110),
-            const SizedBox(height: 12),
-            Text('Hola, ${context.read<Sesion>().nombreCorto}. ¿Cómo te fue hoy? Cuéntame lo que quieras.',
-                textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
-              ActionChip(
-                label: const Text('Quiero desahogarme'),
-                onPressed: () {
-                  _entrada.text = 'Quiero desahogarme';
-                  _enviar();
-                },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Rayito(tamano: 110),
+              const SizedBox(height: 12),
+              Text(
+                'Hola, ${context.read<Sesion>().nombreCorto}. ¿Cómo te fue hoy? Cuéntame lo que quieras.',
+                textAlign: TextAlign.center,
               ),
-              ActionChip(
-                avatar: const Icon(Icons.air, size: 18),
-                label: const Text('Necesito calmarme'),
-                onPressed: () => abrirRespiracion(context),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  ActionChip(
+                    label: const Text('Quiero desahogarme'),
+                    onPressed: () {
+                      _entrada.text = 'Quiero desahogarme';
+                      _enviar();
+                    },
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.air, size: 18),
+                    label: const Text('Necesito calmarme'),
+                    onPressed: () => abrirRespiracion(context),
+                  ),
+                ],
               ),
-            ]),
-          ]),
+            ],
+          ),
         ),
       );
     }
@@ -277,7 +383,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
       itemBuilder: (_, i) {
         final it = _items[i];
         if (it.emisor == 'ayuda') return _TarjetaAyuda(acciones: it.acciones!);
-        return _Burbuja(item: it);
+        return _Burbuja(item: it, alReportar: it.emisor == 'rayito' && it.id != null ? () => _reportar(it) : null);
       },
     );
   }
@@ -288,39 +394,42 @@ class _ChatPantallaState extends State<ChatPantalla> {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              key: const Key('chat_entrada'),
-              controller: _entrada,
-              focusNode: _foco,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: 2000,
-              buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _enviar(),
-              decoration: InputDecoration(
-                hintText: sinMensajes ? 'Llegaste al límite de hoy' : 'Escríbele a Rayito…',
-                isDense: true,
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                key: const Key('chat_entrada'),
+                controller: _entrada,
+                focusNode: _foco,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 2000,
+                buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _enviar(),
+                decoration: InputDecoration(
+                  hintText: sinMensajes ? 'Llegaste al límite de hoy' : 'Escríbele a Rayito…',
+                  isDense: true,
+                ),
               ),
             ),
-          ),
-          IconButton.filled(
-            key: const Key('chat_enviar'),
-            tooltip: 'Enviar',
-            onPressed: _enviando ? null : _enviar,
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ]),
+            IconButton.filled(
+              key: const Key('chat_enviar'),
+              tooltip: 'Enviar',
+              onPressed: _enviando ? null : _enviar,
+              icon: const Icon(Icons.send_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Burbuja extends StatelessWidget {
-  const _Burbuja({required this.item});
+  const _Burbuja({required this.item, this.alReportar});
   final _Item item;
+  final VoidCallback? alReportar;
 
   @override
   Widget build(BuildContext context) {
@@ -347,15 +456,34 @@ class _Burbuja extends StatelessWidget {
           children: [
             SelectableText(item.texto),
             const SizedBox(height: 2),
-            Text(
-              item.enviando
-                  ? 'Enviando…'
-                  : item.fallo
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (alReportar != null)
+                  InkWell(
+                    onTap: alReportar,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Icon(
+                        Icons.outlined_flag,
+                        size: 14,
+                        color: ColoresAurora.noche.withValues(alpha: 0.5),
+                        semanticLabel: 'Reportar respuesta',
+                      ),
+                    ),
+                  ),
+                Text(
+                  item.enviando
+                      ? 'Enviando…'
+                      : item.fallo
                       ? 'No se envió'
                       : (item.fecha != null ? hora(item.fecha!) : ''),
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: item.fallo ? ColoresAurora.emergencia : ColoresAurora.noche.withValues(alpha: 0.6),
                   ),
+                ),
+              ],
             ),
           ],
         ),
@@ -381,38 +509,43 @@ class _TarjetaAyuda extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(urgente ? 'Tu seguridad es lo más importante' : 'No tienes que pasar por esto solo o sola',
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          Text('Puedes hablar ahora con $nombre ($telefono).'),
-          if (acciones['sugerir_cita'] == true) ...[
-            const SizedBox(height: 4),
-            const Text('También te recomendamos platicar con un psicólogo.'),
-          ],
-          const SizedBox(height: 12),
-          if (urgente)
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: ColoresAurora.emergencia),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const EmergenciaPantalla(), fullscreenDialog: true),
-              ),
-              icon: const Icon(Icons.sos_rounded),
-              label: const Text('Pedir ayuda ahora'),
-            )
-          else
-            OutlinedButton.icon(
-              onPressed: () => context.read<Lanzador>().llamar(telefono),
-              icon: const Icon(Icons.call),
-              label: Text('Llamar a $nombre'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              urgente ? 'Tu seguridad es lo más importante' : 'No tienes que pasar por esto solo o sola',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: () => abrirRespiracion(context),
-            icon: const Icon(Icons.air),
-            label: const Text('Respirar juntos un momento'),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            Text('Puedes hablar ahora con $nombre ($telefono).'),
+            if (acciones['sugerir_cita'] == true) ...[
+              const SizedBox(height: 4),
+              const Text('También te recomendamos platicar con un psicólogo.'),
+            ],
+            const SizedBox(height: 12),
+            if (urgente)
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: ColoresAurora.emergencia),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const EmergenciaPantalla(), fullscreenDialog: true)),
+                icon: const Icon(Icons.sos_rounded),
+                label: const Text('Pedir ayuda ahora'),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: () => context.read<Lanzador>().llamar(telefono),
+                icon: const Icon(Icons.call),
+                label: Text('Llamar a $nombre'),
+              ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () => abrirRespiracion(context),
+              icon: const Icon(Icons.air),
+              label: const Text('Respirar juntos un momento'),
+            ),
+          ],
+        ),
       ),
     );
   }
