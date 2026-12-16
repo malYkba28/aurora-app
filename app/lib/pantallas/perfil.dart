@@ -1,0 +1,196 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../estado/sesion.dart';
+import '../tema.dart';
+import '../util/fechas.dart';
+import '../widgets/caritas.dart';
+import '../widgets/comunes.dart';
+import 'avatar.dart';
+import 'contactos.dart';
+
+/// Perfil: avatar, historial de ánimo, contactos de confianza, cerrar sesión y borrar cuenta (RF26).
+class PerfilPantalla extends StatefulWidget {
+  const PerfilPantalla({super.key});
+
+  @override
+  State<PerfilPantalla> createState() => _PerfilPantallaState();
+}
+
+class _PerfilPantallaState extends State<PerfilPantalla> {
+  Map<String, dynamic>? _avatar;
+  List<Map<String, dynamic>> _animo = [];
+
+  Sesion get _s => context.read<Sesion>();
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final a = await _s.api.get('/avatar') as Map<String, dynamic>;
+      final h = (await _s.api.get('/animo?dias=30') as List).cast<Map<String, dynamic>>();
+      if (mounted) {
+        setState(() {
+          _avatar = a;
+          _animo = h;
+        });
+      }
+    } catch (_) {
+      // sin conexión: se muestra lo básico
+    }
+  }
+
+  Future<void> _borrarCuenta() async {
+    final contrasena = await showDialog<String>(context: context, builder: (_) => const _DialogoBorrar());
+    if (contrasena == null) return;
+    try {
+      await _s.borrarCuenta(contrasena);
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<Sesion>();
+    final u = s.usuario ?? const {};
+    final texto = Theme.of(context).textTheme;
+    return RefreshIndicator(
+      onRefresh: _cargar,
+      child: Centrado(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
+          children: [
+            Center(
+              child: VistaAvatar(
+                tipo: (_avatar?['tipo_base'] as String?) ?? 'persona',
+                color: colorDeHex((_avatar?['configuracion'] as Map?)?['color'] as String?),
+                tamano: 96,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(u['nombre'] as String? ?? '', style: texto.titleLarge, textAlign: TextAlign.center),
+            Text([u['correo'], u['telefono']].whereType<String>().join(' · '),
+                style: texto.bodySmall, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            Card(
+              child: Column(children: [
+                ListTile(
+                  leading: const Icon(Icons.face_retouching_natural),
+                  title: const Text('Mi avatar'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final cambio = await Navigator.of(context)
+                        .push<bool>(MaterialPageRoute(builder: (_) => const AvatarPantalla(editando: true)));
+                    if (cambio == true) _cargar();
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.people_alt_outlined),
+                  title: const Text('Contactos de confianza'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const ContactosPantalla())),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            Text('Mi ánimo (últimos 30 días)', style: texto.titleMedium),
+            const SizedBox(height: 8),
+            if (_animo.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('Aún no hay registros. Puedes registrar tu ánimo en Inicio.'),
+              )
+            else
+              Card(
+                child: Column(children: [
+                  for (final r in _animo.take(10))
+                    ListTile(
+                      dense: true,
+                      leading: Carita(r['valor'] as int),
+                      title: Text(caritas[r['valor']]!.$2),
+                      subtitle: r['nota'] != null ? Text(r['nota'] as String, maxLines: 2) : null,
+                      trailing: Text(fechaCorta(fechaLocal(r['creado_en'] as String)), style: texto.bodySmall),
+                    ),
+                ]),
+              ),
+            const SizedBox(height: 24),
+            OutlinedButton.icon(
+              onPressed: s.cerrarSesion,
+              icon: const Icon(Icons.logout),
+              label: const Text('Cerrar sesión'),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              key: const Key('borrar_cuenta'),
+              style: TextButton.styleFrom(foregroundColor: ColoresAurora.emergencia),
+              onPressed: _borrarCuenta,
+              child: const Text('Borrar mi cuenta y mis datos'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DialogoBorrar extends StatefulWidget {
+  const _DialogoBorrar();
+
+  @override
+  State<_DialogoBorrar> createState() => _DialogoBorrarState();
+}
+
+class _DialogoBorrarState extends State<_DialogoBorrar> {
+  final _contrasena = TextEditingController();
+  final _confirmacion = TextEditingController();
+
+  @override
+  void dispose() {
+    _contrasena.dispose();
+    _confirmacion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listo = _confirmacion.text.trim() == 'BORRAR' && _contrasena.text.isNotEmpty;
+    return AlertDialog(
+      title: const Text('Borrar cuenta'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text(
+          'Se borrarán tu cuenta, tus conversaciones, tus registros de ánimo y tus contactos. '
+          'Esto no se puede deshacer.',
+        ),
+        TextField(
+          key: const Key('borrar_contrasena'),
+          controller: _contrasena,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Tu contraseña'),
+          onChanged: (_) => setState(() {}),
+        ),
+        TextField(
+          key: const Key('borrar_confirmacion'),
+          controller: _confirmacion,
+          decoration: const InputDecoration(labelText: 'Escribe BORRAR para confirmar'),
+          onChanged: (_) => setState(() {}),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(
+          key: const Key('borrar_confirmar'),
+          style: FilledButton.styleFrom(backgroundColor: ColoresAurora.emergencia),
+          onPressed: listo ? () => Navigator.pop(context, _contrasena.text) : null,
+          child: const Text('Borrar todo'),
+        ),
+      ],
+    );
+  }
+}

@@ -27,6 +27,8 @@ class ServidorFalso {
 
   static Map<String, dynamic> cuerpo(http.Request r) => jsonDecode(r.body) as Map<String, dynamic>;
 
+  static http.Response vacio() => http.Response('', 204);
+
   static http.Response error(int status, String detalle) =>
       http.Response.bytes(utf8.encode(jsonEncode({'detail': detalle})), status);
 }
