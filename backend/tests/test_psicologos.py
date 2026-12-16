@@ -6,7 +6,7 @@ import pytest
 from app.agenda import a_local, a_utc, horarios_libres
 from app.db import get_db
 from app.main import app
-from app.models import Psicologo, Usuario
+from app.models import Usuario
 from app.security import ahora_utc
 
 from .util import usuario_con_sesion

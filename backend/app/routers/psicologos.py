@@ -329,7 +329,8 @@ class HorarioLibre(BaseModel):
     inicio_local: datetime = Field(description="Hora de Nayarit, para mostrar")
 
 
-def calcular_libres(db: Session, p: Psicologo, desde: date, dias: int) -> list[datetime]:
+def calcular_libres(db: Session, p: Psicologo, desde: date, dias: int,
+                    excluir_cita_id: int | None = None) -> list[datetime]:
     s = get_settings()
     bloques = [(b.dia_semana, b.hora_inicio, b.hora_fin) for b in
                db.scalars(select(Disponibilidad).where(Disponibilidad.psicologo_id == p.id)).all()]
@@ -340,7 +341,8 @@ def calcular_libres(db: Session, p: Psicologo, desde: date, dias: int) -> list[d
     ocupadas = [(c.inicio, c.fin) for c in db.scalars(
         select(Cita).where(Cita.psicologo_id == p.id, Cita.estado == "agendada",
                            Cita.inicio >= datetime.combine(desde - timedelta(days=1), time()),
-                           Cita.inicio <= datetime.combine(hasta + timedelta(days=1), time()))).all()]
+                           Cita.inicio <= datetime.combine(hasta + timedelta(days=1), time()))).all()
+        if c.id != excluir_cita_id]
     return horarios_libres(desde=desde, dias=dias, bloques=bloques, bloqueos=bloqueos, ocupadas_utc=ocupadas,
                            duracion_min=p.duracion_cita_min, ahora_utc=ahora_utc(),
                            anticipacion=timedelta(hours=s.anticipacion_minima_horas), zona=zona())
