@@ -13,3 +13,4 @@ python-dotenv>=1.0
 # Pruebas
 pytest>=8.3
 httpx>=0.27
+tzdata>=2025.2  # zonas horarias en Windows (zoneinfo)

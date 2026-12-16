@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     # Límites (RF43, RF14b)
     mensajes_gratis_por_dia: int = 20
     max_contactos_confianza: int = 5
+    # Etapa 2: agenda. La disponibilidad de los psicólogos se escribe en esta zona horaria.
+    zona_horaria: str = "America/Mazatlan"  # Nayarit
+    anticipacion_minima_horas: int = 2  # no se agenda con menos tiempo
+    dias_agenda: int = 30  # hasta cuántos días adelante se puede agendar
+    horas_cancelacion_con_reembolso: int = 1  # RF44
 
 
 @lru_cache

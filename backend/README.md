@@ -27,6 +27,13 @@
 | `GET /cuenta/uso` | Mensajes usados y restantes hoy |
 | `DELETE /cuenta` | Borrar la cuenta (pide contraseña y escribir "BORRAR"); las alertas quedan anónimas |
 | `POST /chat/mensajes/{id}/reporte` | Reportar una respuesta de Rayito (RF38) |
+| `POST /psicologos/solicitud` | Pedir ser psicólogo (queda pendiente de aprobación) |
+| `GET/PUT /psicologos/yo` | Mi perfil de psicólogo |
+| `GET/PUT /psicologos/yo/disponibilidad` | Mi horario semanal (hora de Nayarit) |
+| `GET/POST/DELETE /psicologos/yo/bloqueos` | Días que no doy citas |
+| `GET /psicologos` | Directorio de psicólogos aprobados, con filtros |
+| `GET /psicologos/{id}` y `/psicologos/{id}/horarios` | Perfil público y horarios libres |
+| `GET /admin/psicologos`, `POST /admin/psicologos/{id}/decision` | Solo admin: aprobar o rechazar psicólogos |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |
@@ -113,3 +120,11 @@ Abre **http://127.0.0.1:8000/docs**: ahí puedes probar cada ruta desde el naveg
 pytest
 ```
 Las pruebas usan una base temporal en memoria y una IA falsa: no tocan tu MySQL ni gastan saldo de la API.
+
+## Hacerte administrador
+
+Regístrate en la app con tu correo y luego, en la carpeta `backend` con el entorno activo:
+
+```
+python scripts/hacer_admin.py tu_correo@ejemplo.com
+```
