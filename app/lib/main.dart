@@ -11,6 +11,7 @@ import 'pantallas/contenedor.dart';
 import 'pantallas/cuestionario.dart';
 import 'pantallas/ine.dart';
 import 'pantallas/terminos.dart';
+import 'pantallas/tutor.dart';
 import 'tema.dart';
 import 'widgets/lanzador.dart';
 import 'widgets/ubicador.dart';
@@ -65,6 +66,7 @@ class Raiz extends StatelessWidget {
       EstadoSesion.cargando => const Scaffold(body: Center(child: Rayito(tamano: 120))),
       EstadoSesion.sinSesion => const BienvenidaPantalla(),
       EstadoSesion.conSesion => switch (s.siguientePaso) {
+          'datos_tutor' => const TutorPantalla(),
           'verificar_ine' => const InePantalla(),
           'aceptar_terminos' => const TerminosPantalla(),
           'cuestionario' => const CuestionarioPantalla(),

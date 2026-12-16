@@ -10,6 +10,7 @@ import '../widgets/comunes.dart';
 import '../widgets/grafica_animo.dart';
 import 'avatar.dart';
 import 'contactos.dart';
+import 'tutor.dart';
 
 /// Perfil: avatar, historial de ánimo, contactos de confianza, cerrar sesión y borrar cuenta (RF26).
 class PerfilPantalla extends StatefulWidget {
@@ -136,6 +137,16 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                   },
                 ),
                 const Divider(height: 1),
+                if (u['es_menor'] == true) ...[
+                  ListTile(
+                    leading: const Icon(Icons.family_restroom),
+                    title: const Text('Mi tutor'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => const TutorPantalla(editando: true))),
+                  ),
+                  const Divider(height: 1),
+                ],
                 ListTile(
                   leading: const Icon(Icons.people_alt_outlined),
                   title: const Text('Contactos de confianza'),
