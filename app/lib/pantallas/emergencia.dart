@@ -6,6 +6,7 @@ import '../config.dart';
 import '../estado/sesion.dart';
 import '../tema.dart';
 import '../widgets/lanzador.dart';
+import '../widgets/ubicador.dart';
 
 enum _Paso { confirmar, contactos, listo }
 
@@ -28,9 +29,27 @@ class _EmergenciaPantallaState extends State<EmergenciaPantalla> {
   List<Map<String, dynamic>> _contactos = [];
   String _textoSms = '';
   String? _aviso;
+  Future<Ubicacion?>? _buscando; // se empieza a buscar al abrir la pantalla, para no perder tiempo
+  Ubicacion? _ubicacion;
 
   Sesion get _sesion => context.read<Sesion>();
   Lanzador get _lanzador => context.read<Lanzador>();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _buscando ??= context.read<Ubicador>().obtener().then((u) => _ubicacion = u);
+  }
+
+  /// Espera la ubicación como máximo [limite]; la llamada de ayuda no se retrasa más.
+  Future<Ubicacion?> _ubicacionRapida([Duration limite = const Duration(seconds: 3)]) async {
+    if (_ubicacion != null) return _ubicacion;
+    try {
+      return await _buscando!.timeout(limite);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> _confirmar() async {
     setState(() => _trabajando = true);
@@ -40,7 +59,11 @@ class _EmergenciaPantallaState extends State<EmergenciaPantalla> {
     if (guardados != null) _usarDatos(guardados);
 
     // Registrar la alerta en el backend (si hay internet)
-    final registro = _sesion.api.post('/emergencia', {'confirmado': true}).then<Map<String, dynamic>?>(
+    final ubicacion = await _ubicacionRapida(const Duration(seconds: 2));
+    final registro = _sesion.api.post('/emergencia', {
+      'confirmado': true,
+      if (ubicacion != null) 'ubicacion': ubicacion.toJson(),
+    }).then<Map<String, dynamic>?>(
       (d) => d as Map<String, dynamic>,
       onError: (_) => null,
     );
@@ -87,7 +110,7 @@ class _EmergenciaPantallaState extends State<EmergenciaPantalla> {
       final texto = (_textoSms.isNotEmpty
               ? _textoSms
               : '${_sesion.nombreCorto} activó el botón de emergencia de Aurora y necesita apoyo. Ubicación: {ubicacion}')
-          .replaceAll('{ubicacion}', 'no disponible');
+          .replaceAll('{ubicacion}', (await _ubicacionRapida(const Duration(seconds: 1)))?.enlaceMapa ?? 'no disponible');
       await _lanzador.sms([for (final c in _contactos) c['telefono'] as String], texto);
     }
     if (!mounted) return;
@@ -114,7 +137,8 @@ class _EmergenciaPantallaState extends State<EmergenciaPantalla> {
                   Text('¿Necesitas ayuda ahora?', style: texto.headlineSmall, textAlign: TextAlign.center),
                   const SizedBox(height: 12),
                   const Text(
-                    'Vamos a llamar a la línea de ayuda y registrar tu alerta para que te puedan apoyar.',
+                    'Vamos a llamar a la línea de ayuda y registrar tu alerta, con tu ubicación si el celular '
+                    'la tiene, para que te puedan apoyar.',
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 32),

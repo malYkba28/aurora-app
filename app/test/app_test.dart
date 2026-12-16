@@ -2,6 +2,7 @@ import 'package:aurora/api/almacen_tokens.dart';
 import 'package:aurora/api/api.dart';
 import 'package:aurora/estado/sesion.dart';
 import 'package:aurora/main.dart';
+import 'package:aurora/widgets/ubicador.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,7 @@ void main() {
   late Sesion sesion;
   late LanzadorFalso lanzador;
   var paso = 'listo';
+  Ubicacion? ubicacionFalsa;
 
   setUp(() {
     srv = ServidorFalso();
@@ -21,6 +23,7 @@ void main() {
     lanzador = LanzadorFalso();
     sesion = Sesion(Api(baseUrl: 'http://x', almacen: almacen, cliente: srv.cliente));
     paso = 'listo';
+    ubicacionFalsa = null;
     srv.on('GET /auth/yo', (_) => usuario);
     srv.on('GET /cuenta/estado', (_) => estado(paso));
     srv.on('GET /emergencia/datos-sin-conexion', (_) => {
@@ -38,7 +41,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     await sesion.iniciar();
-    await t.pumpWidget(AuroraApp(sesion: sesion, lanzador: lanzador));
+    await t.pumpWidget(AuroraApp(sesion: sesion, lanzador: lanzador, ubicador: UbicadorFalso(ubicacionFalsa)));
     await t.pump(const Duration(milliseconds: 400));
   }
 
@@ -174,6 +177,7 @@ void main() {
 
   testWidgets('botón de emergencia sin internet: llama y manda SMS con los datos guardados', (t) async {
     almacen.datos..['access_token'] = 'A'..['refresh_token'] = 'R';
+    ubicacionFalsa = tepic;
     await abrir(t);
     await esperar(t); // el contenedor guarda los datos de emergencia
     expect(almacen.datos[Sesion.kDatosEmergencia], isNotNull);
@@ -190,7 +194,7 @@ void main() {
 
     await t.tap(find.text('Sí, avisarles'));
     await esperar(t);
-    expect(lanzador.mensajes, ['3270000000|Kevin necesita apoyo. Ubicación: no disponible']);
+    expect(lanzador.mensajes, ['3270000000|Kevin necesita apoyo. Ubicación: https://maps.google.com/?q=21.504167,-104.894722']);
     expect(find.text('Aquí estamos contigo.'), findsOneWidget);
     // la sesión sigue abierta aunque no haya internet
     expect(almacen.datos['refresh_token'], 'R');
@@ -228,11 +232,32 @@ void main() {
     await esperar(t);
     await t.tap(find.text('Sí, llamar ahora'));
     await esperar(t);
-    expect(confirmacion, {'confirmado': true});
+    expect(confirmacion, {'confirmado': true}); // sin permiso de ubicación, la alerta sale igual
     expect(lanzador.llamadas, ['8009112000']);
     await t.tap(find.text('No por ahora'));
     await esperar(t);
     expect(aviso, {'acepta': false});
     expect(lanzador.mensajes, isEmpty);
+  });
+
+  testWidgets('botón de emergencia manda la ubicación con la alerta', (t) async {
+    almacen.datos..['access_token'] = 'A'..['refresh_token'] = 'R';
+    ubicacionFalsa = tepic;
+    Map<String, dynamic>? confirmacion;
+    srv.on('POST /emergencia', (r) {
+      confirmacion = ServidorFalso.cuerpo(r);
+      return {'alerta_id': 5, 'linea_crisis': linea, 'contactos': [], 'preguntar_aviso_contactos': false};
+    });
+    await abrir(t);
+    await esperar(t);
+    await t.tap(find.text('Ayuda'));
+    await esperar(t);
+    await t.tap(find.text('Sí, llamar ahora'));
+    await esperar(t);
+    expect(confirmacion, {
+      'confirmado': true,
+      'ubicacion': {'latitud': 21.504167, 'longitud': -104.894722, 'precision_metros': 12.0},
+    });
+    expect(find.text('Aquí estamos contigo.'), findsOneWidget);
   });
 }
