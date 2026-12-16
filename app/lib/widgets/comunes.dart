@@ -20,3 +20,10 @@ class Centrado extends StatelessWidget {
         child: ConstrainedBox(constraints: BoxConstraints(maxWidth: ancho), child: child),
       );
 }
+
+/// Aviso breve. Reemplaza el anterior en lugar de formarse detrás de él.
+void avisar(BuildContext context, String mensaje) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(mensaje)));
+}

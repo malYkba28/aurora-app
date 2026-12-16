@@ -3,11 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../estado/sesion.dart';
 import '../widgets/boton_emergencia.dart';
+import 'agenda/agenda.dart';
 import 'chat.dart';
 import 'inicio.dart';
 import 'juegos.dart';
 import 'perfil.dart';
-import 'proximamente.dart';
 
 /// Pantalla principal con la barra inferior de 5 pestañas y el botón de emergencia siempre visible.
 class ContenedorPantalla extends StatefulWidget {
@@ -36,7 +36,7 @@ class _ContenedorPantallaState extends State<ContenedorPantalla> {
         [
           InicioPantalla(irAlChat: () => setState(() => _i = 1)),
           const ChatPantalla(),
-          const ProximamentePantalla(titulo: 'Agenda', descripcion: 'Aquí podrás agendar con un psicólogo.'),
+          const AgendaPantalla(),
           const JuegosPantalla(),
           const PerfilPantalla(),
         ];
