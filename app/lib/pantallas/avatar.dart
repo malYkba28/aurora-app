@@ -29,19 +29,63 @@ Color colorDeHex(String? hex) {
   return Color(int.parse('FF${hex.substring(1)}', radix: 16));
 }
 
-/// Vista del avatar en 2D (el 3D llega en la etapa 3).
+/// Dónde va cada accesorio y cómo se dibuja (versión 2D; el 3D llega en la etapa 3 con los modelos).
+const accesorios = <String, (IconData, String)>{
+  'gorro_lana': (Icons.ac_unit, 'cabeza'),
+  'corona_flores': (Icons.local_florist, 'cabeza'),
+  'sombrero_sol': (Icons.wb_sunny, 'cabeza'),
+  'audifonos': (Icons.headphones, 'cabeza'),
+  'halo_rayito': (Icons.brightness_7, 'cabeza'),
+  'lentes_redondos': (Icons.visibility, 'cara'),
+  'lentes_estrella': (Icons.auto_awesome, 'cara'),
+  'bufanda': (Icons.waves, 'cuello'),
+  'mono': (Icons.cruelty_free, 'cuello'),
+};
+
+/// Vista del avatar en 2D, con sus accesorios puestos.
 class VistaAvatar extends StatelessWidget {
-  const VistaAvatar({super.key, required this.tipo, required this.color, this.tamano = 96});
+  const VistaAvatar({super.key, required this.tipo, required this.color, this.tamano = 96, this.puestos = const []});
   final String tipo;
   final Color color;
   final double tamano;
+  final List<String> puestos;
 
   @override
-  Widget build(BuildContext context) => CircleAvatar(
-        radius: tamano / 2,
-        backgroundColor: color,
-        child: Icon(tiposAvatar[tipo]?.$1 ?? Icons.face_rounded, size: tamano * 0.55, color: ColoresAurora.noche),
+  Widget build(BuildContext context) {
+    Widget? en(String slot) {
+      final c = puestos.where((p) => accesorios[p]?.$2 == slot).firstOrNull;
+      if (c == null) return null;
+      // en una insignia de color para que se distinga sobre la cara del avatar
+      return Container(
+        padding: EdgeInsets.all(tamano * 0.03),
+        decoration: BoxDecoration(
+          color: ColoresAurora.sol,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+        ),
+        child: Icon(accesorios[c]!.$1, size: tamano * 0.22, color: ColoresAurora.noche, semanticLabel: c),
       );
+    }
+
+    final cabeza = en('cabeza'), cara = en('cara'), cuello = en('cuello');
+    return SizedBox(
+      width: tamano,
+      height: tamano * 1.15,
+      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+        Positioned(
+          top: tamano * 0.15,
+          child: CircleAvatar(
+            radius: tamano / 2,
+            backgroundColor: color,
+            child: Icon(tiposAvatar[tipo]?.$1 ?? Icons.face_rounded, size: tamano * 0.55, color: ColoresAurora.noche),
+          ),
+        ),
+        if (cabeza != null) Positioned(top: 0, child: cabeza),
+        if (cara != null) Positioned(top: tamano * 0.15, right: 0, child: cara),
+        if (cuello != null) Positioned(bottom: -tamano * 0.05, child: cuello),
+      ]),
+    );
+  }
 }
 
 /// Paso 6 del registro (y editar desde Perfil): crear el avatar (RF07).

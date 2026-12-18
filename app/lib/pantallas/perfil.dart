@@ -119,6 +119,7 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                 tipo: (_avatar?['tipo_base'] as String?) ?? 'persona',
                 color: colorDeHex((_avatar?['configuracion'] as Map?)?['color'] as String?),
                 tamano: 96,
+                puestos: (((_avatar?['configuracion'] as Map?)?['cosmeticos'] as List?) ?? const []).cast<String>(),
               ),
             ),
             const SizedBox(height: 8),
