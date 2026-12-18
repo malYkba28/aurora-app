@@ -360,3 +360,55 @@ class NotaSesion(Base):
     psicologo_id: Mapped[int] = mapped_column(IdType, ForeignKey("psicologos.id", ondelete="CASCADE"))
     texto: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+# ---------------- Etapa 3: Soles, logros, minijuegos y accesorios (database/06_soles_logros_juegos.sql) ----------------
+
+class MovimientoSoles(Base):
+    __tablename__ = "movimientos_soles"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    cantidad: Mapped[int] = mapped_column(Integer)
+    motivo: Mapped[str] = mapped_column(String(60))
+    referencia: Mapped[str | None] = mapped_column(String(60))
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Partida(Base):
+    __tablename__ = "partidas"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    juego: Mapped[str] = mapped_column(String(30))
+    segundos: Mapped[int] = mapped_column(Integer)
+    soles_ganados: Mapped[int] = mapped_column(Integer, default=0)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class LogroUsuario(Base):
+    __tablename__ = "logros_usuario"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    codigo: Mapped[str] = mapped_column(String(40))
+    obtenido_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Inventario(Base):
+    __tablename__ = "inventario"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    cosmetico: Mapped[str] = mapped_column(String(40))
+    como: Mapped[str] = mapped_column(Enum("soles", "logro", "evento", "pago", name="como_obtuvo"))
+    obtenido_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Gratitud(Base):
+    __tablename__ = "gratitud"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    texto: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
