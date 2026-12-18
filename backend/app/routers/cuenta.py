@@ -196,11 +196,17 @@ def guardar_avatar(datos: AvatarIn, usuario: Usuario = Depends(usuario_actual),
                    db: Session = Depends(get_db)) -> AvatarOut:
     a = db.get(Avatar, usuario.id)
     if a is None:
-        a = Avatar(usuario_id=usuario.id, tipo_base=datos.tipo_base, configuracion=datos.configuracion,
+        a = Avatar(usuario_id=usuario.id, tipo_base=datos.tipo_base,
+                   configuracion={k: v for k, v in datos.configuracion.items() if k != "cosmeticos"},
                    actualizado_en=ahora_utc())
         db.add(a)
     else:
-        a.tipo_base, a.configuracion, a.actualizado_en = datos.tipo_base, datos.configuracion, ahora_utc()
+        # los accesorios puestos se cambian en /tienda/equipar; aquí se conservan
+        cosmeticos = (a.configuracion or {}).get("cosmeticos")
+        conf = {k: v for k, v in datos.configuracion.items() if k != "cosmeticos"}
+        if cosmeticos:
+            conf["cosmeticos"] = cosmeticos
+        a.tipo_base, a.configuracion, a.actualizado_en = datos.tipo_base, conf, ahora_utc()
     db.commit()
     return AvatarOut(tipo_base=a.tipo_base, configuracion=a.configuracion, actualizado_en=a.actualizado_en)
 

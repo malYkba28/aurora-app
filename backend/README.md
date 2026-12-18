@@ -40,6 +40,10 @@
 | `GET /psicologos/yo/pacientes`, `POST .../{id}/respuesta` | Pacientes y aceptar o rechazar a uno nuevo |
 | `PUT /psicologos/{id}/permisos`, `GET /psicologos/yo/pacientes/{id}/animo` | Permiso del paciente para compartir su ánimo |
 | `GET /psicologos/yo/alertas` | Alertas de pacientes activos |
+| `GET /juegos/estado`, `POST /juegos/partidas` | Soles, minutos de juego (límite 30, la respiración no cuenta) y nivel del jardín |
+| `GET /logros`, `GET /soles/movimientos` | Logros y movimientos de Soles |
+| `GET /tienda`, `POST /tienda/{codigo}/comprar`, `PUT /tienda/equipar` | Accesorios del avatar con Soles |
+| `GET/POST /gratitud`, `DELETE /gratitud/{id}` | Frasco de gratitud (cifrado) |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |
