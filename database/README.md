@@ -10,6 +10,7 @@
 | `04_tutor_y_reportes.sql` | Tabla de reportes de respuestas de Rayito (RF38) |
 | `05_psicologos_y_citas.sql` | Etapa 2: psicólogos, horarios, días bloqueados, pacientes, citas, calificaciones y notas |
 | `06_soles_logros_juegos.sql` | Etapa 3: Soles, partidas, logros, accesorios y frasco de gratitud |
+| `07_chat_psicologo_notificaciones.sql` | Chat psicólogo-paciente, mensajes marcados y más tipos de notificación |
 | `cuestionarios/*.plantilla.json` | Plantillas para pegar los textos oficiales del PHQ-9/ASQ y GAD-7 (se cargan con `backend/scripts/cargar_cuestionario.py`) |
 
 ## Cómo cargarla en tu computadora (MySQL Workbench)
@@ -17,7 +18,7 @@
 1. Abre **MySQL Workbench** y entra a tu conexión local con la contraseña de root.
 2. Menú **File → Open SQL Script…** y elige `database/01_esquema_etapa1.sql`.
 3. Da clic en el **rayo** (Execute) para ejecutar todo el script.
-4. Repite con cada archivo siguiente, **en orden** (`02_...`, `03_...`, `04_...`, `05_...`, `06_...`).
+4. Repite con cada archivo siguiente, **en orden** (`02_...`, `03_...`, `04_...`, `05_...`, `06_...`, `07_...`).
 5. En el panel izquierdo (**Schemas**), da clic en el botón de recargar: debe aparecer la base **aurora** con sus tablas.
 
 > El script está pensado para correrse **una sola vez** sobre una base vacía. Si necesitas empezar de cero, primero ejecuta `DROP DATABASE aurora;` (borra todo lo que haya en ella).

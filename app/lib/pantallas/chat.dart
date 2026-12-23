@@ -12,6 +12,7 @@ import '../widgets/lanzador.dart';
 import '../widgets/rayito.dart';
 import 'emergencia.dart';
 import 'juegos.dart';
+import 'mensajes/chats_psicologo.dart';
 
 /// Un elemento de la conversación: mensaje o tarjeta de ayuda.
 class _Item {
@@ -287,6 +288,12 @@ class _ChatPantallaState extends State<ChatPantalla> {
                         ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Chat con tu psicólogo',
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const ChatsPsicologoPantalla())),
+                  icon: const Icon(Icons.forum_outlined),
                 ),
                 IconButton(
                   tooltip: 'Conversaciones anteriores',

@@ -7,6 +7,7 @@ import '../widgets/caritas.dart';
 import '../widgets/comunes.dart';
 import '../widgets/rayito.dart';
 import 'juegos.dart';
+import 'mensajes/notificaciones.dart';
 
 /// Inicio: saludo de Rayito, registro de ánimo con caritas (RF05) y acceso al chat.
 class InicioPantalla extends StatefulWidget {
@@ -105,6 +106,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 96),
           children: [
+            const Align(alignment: Alignment.topRight, child: CampanaNotificaciones()),
             const Center(child: Rayito(tamano: 130)),
             const SizedBox(height: 8),
             Text('¡Hola, ${s.nombreCorto}!', style: texto.headlineSmall, textAlign: TextAlign.center),

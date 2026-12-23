@@ -320,6 +320,8 @@ class RelacionPaciente(Base):
     explicacion: Mapped[str | None] = mapped_column(String(255))
     permiso_animo: Mapped[bool] = mapped_column(Boolean, default=False)
     permiso_chats: Mapped[bool] = mapped_column(Boolean, default=False)
+    chat_paciente: Mapped[bool] = mapped_column(Boolean, default=False)  # RF29: ambos aceptan el chat
+    chat_psicologo: Mapped[bool] = mapped_column(Boolean, default=False)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -411,4 +413,36 @@ class Gratitud(Base):
     id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
     usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
     texto: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+# ---------------- Etapa 4: chat psicólogo-paciente y notificaciones (database/07_chat_psicologo_notificaciones.sql) ----
+
+class MensajePsicologo(Base):
+    __tablename__ = "mensajes_psicologo"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    relacion_id: Mapped[int] = mapped_column(IdType, ForeignKey("relacion_paciente.id", ondelete="CASCADE"))
+    emisor: Mapped[str] = mapped_column(Enum("paciente", "psicologo", name="emisor_psi"))
+    texto: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    marcado: Mapped[bool] = mapped_column(Boolean, default=False)
+    motivo: Mapped[str | None] = mapped_column(String(80))
+    revisado: Mapped[bool] = mapped_column(Boolean, default=False)
+    leido_en: Mapped[datetime | None] = mapped_column(DateTime)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+TIPOS_NOTIFICACION = ("registrar_animo", "recordatorio", "sistema", "cita", "mensaje", "psicologo")
+
+
+class Notificacion(Base):
+    __tablename__ = "notificaciones"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    tipo: Mapped[str] = mapped_column(Enum(*TIPOS_NOTIFICACION, name="tipo_notificacion"))
+    titulo: Mapped[str] = mapped_column(String(150))
+    cuerpo: Mapped[str] = mapped_column(String(500))
+    enviada_en: Mapped[datetime | None] = mapped_column(DateTime)
+    leida_en: Mapped[datetime | None] = mapped_column(DateTime)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
