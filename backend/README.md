@@ -176,3 +176,7 @@ Una base **separada** (`aurora_pruebas`) con cuentas y datos inventados, para pr
    Para volver a tu base normal, cierra la ventana o escribe `Remove-Item Env:AURORA_ENV_FILE`.
 
 Por seguridad, `datos_prueba.py` se niega a correr si el nombre de la base no contiene "prueba" o "test".
+
+## Subir a la nube
+
+Ver **[DESPLIEGUE.md](DESPLIEGUE.md)**: imagen Docker, configuración de producción y lista antes de abrir al público.

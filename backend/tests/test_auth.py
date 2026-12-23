@@ -23,7 +23,9 @@ def registrar(client, **cambios):
 
 
 def test_salud(client):
-    assert client.get("/salud").json() == {"estado": "ok"}
+    r = client.get("/salud")
+    assert r.json() == {"estado": "ok", "base_de_datos": "ok"}
+    assert r.headers["X-Content-Type-Options"] == "nosniff" and r.headers["Cache-Control"] == "no-store"
 
 
 def test_calcular_edad():
