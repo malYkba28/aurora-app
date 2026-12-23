@@ -58,6 +58,12 @@ class AuroraApp extends StatelessWidget {
           title: 'Aurora',
           debugShowCheckedModeBanner: false,
           theme: temaAurora(altoContraste: a.altoContraste),
+          darkTheme: temaAurora(altoContraste: a.altoContraste, oscuro: true),
+          themeMode: switch (a.tema) {
+            'oscuro' => ThemeMode.dark,
+            'sistema' => ThemeMode.system,
+            _ => ThemeMode.light,
+          },
           // Tamaño de letra y menos movimiento (RNF08), encima de lo que ya pida el sistema.
           builder: (context, child) {
             final mq = MediaQuery.of(context);

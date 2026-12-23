@@ -44,13 +44,28 @@ class AjustesPantalla extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            Text('Colores', style: texto.titleMedium),
+            const SizedBox(height: 8),
+            SegmentedButton<String>(
+              key: const Key('ajuste_tema'),
+              showSelectedIcon: false,
+              segments: [
+                for (final e in Ajustes.temas.entries)
+                  ButtonSegment(value: e.key, label: Text(e.value == 'Como el celular' ? 'Auto' : e.value)),
+              ],
+              selected: {a.tema},
+              onSelectionChanged: (s) => a.cambiarTema(s.first),
+            ),
+            const SizedBox(height: 4),
+            Text('"Auto" usa el modo claro u oscuro que tenga tu celular.', style: texto.bodySmall),
+            const SizedBox(height: 16),
             Card(
               child: Column(
                 children: [
                   SwitchListTile(
                     key: const Key('ajuste_contraste'),
                     title: const Text('Alto contraste'),
-                    subtitle: const Text('Letras más oscuras y bordes marcados.'),
+                    subtitle: const Text('Letras más marcadas y bordes en tarjetas y campos.'),
                     value: a.altoContraste,
                     onChanged: a.cambiarAltoContraste,
                   ),

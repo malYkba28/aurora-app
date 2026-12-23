@@ -167,7 +167,7 @@ class _InicioPantallaState extends State<InicioPantalla> {
             ),
             const SizedBox(height: 24),
             Text('Recuerda: Aurora te acompaña, pero no sustituye a un profesional.',
-                style: texto.bodySmall?.copyWith(color: ColoresAurora.noche.withValues(alpha: 0.7)),
+                style: texto.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75)),
                 textAlign: TextAlign.center),
           ],
         ),

@@ -182,7 +182,7 @@ class _AvatarPantallaState extends State<AvatarPantalla> {
                         onTap: () => setState(() => _color = c),
                         child: CircleAvatar(
                           radius: 22,
-                          backgroundColor: _color == c ? ColoresAurora.noche : Colors.transparent,
+                          backgroundColor: _color == c ? Theme.of(context).colorScheme.onSurface : Colors.transparent,
                           child: CircleAvatar(radius: 18, backgroundColor: c),
                         ),
                       ),

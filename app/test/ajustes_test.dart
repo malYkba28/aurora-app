@@ -120,6 +120,34 @@ void main() {
     expect(a.menosMovimiento, isTrue);
   });
 
+  testWidgets('modo oscuro: se elige en Ajustes, se guarda y cambia los colores', (t) async {
+    final a = await abrir(t);
+    await t.tap(find.text('Perfil'));
+    await esperar(t);
+    await t.ensureVisible(find.text('Ajustes y accesibilidad'));
+    await t.tap(find.text('Ajustes y accesibilidad'));
+    await esperar(t);
+    await t.tap(find.text('Oscuro'));
+    await esperar(t);
+    expect(a.tema, 'oscuro');
+    expect(almacen.datos['ajuste_tema'], 'oscuro');
+    final c = t.element(find.text('Así se verán los textos de Aurora.'));
+    expect(Theme.of(c).brightness, Brightness.dark);
+    await t.tap(find.text('Auto'));
+    await esperar(t);
+    expect(almacen.datos['ajuste_tema'], 'sistema');
+  });
+
+  testWidgets('modo oscuro con letra grande: las 5 pestañas se ven sin errores', (t) async {
+    almacen.datos['ajuste_tema'] = 'oscuro';
+    await abrir(t, escala: 1.3, movimiento: true);
+    for (final pestana in ['Chat', 'Agenda', 'Juegos', 'Perfil', 'Inicio']) {
+      await t.tap(find.text(pestana).last);
+      await esperar(t);
+      expect(Theme.of(t.element(find.text(pestana).last)).brightness, Brightness.dark);
+    }
+  });
+
   // Con la letra más grande, en un celular chico, ninguna pestaña debe desbordarse.
   for (final escala in [1.15, 1.3]) {
     testWidgets('letra ${Ajustes.tamanosTexto[escala]}: las 5 pestañas caben en 360 puntos', (t) async {

@@ -255,7 +255,9 @@ class _ConversacionPsicologoPantallaState extends State<ConversacionPsicologoPan
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: mio ? ColoresAurora.durazno.withValues(alpha: 0.35) : Colors.white,
+                        color: mio
+                            ? ColoresAurora.durazno.withValues(alpha: 0.35)
+                            : Theme.of(context).colorScheme.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: ColoresAurora.lavanda.withValues(alpha: 0.4)),
                       ),

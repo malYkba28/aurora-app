@@ -443,7 +443,7 @@ class _MandalasPantallaState extends State<MandalasPantalla> {
                         onTap: () => setState(() => _pincel = col),
                         child: CircleAvatar(
                           radius: 20,
-                          backgroundColor: _pincel == col ? ColoresAurora.noche : Colors.black12,
+                          backgroundColor: _pincel == col ? Theme.of(context).colorScheme.onSurface : Colors.black12,
                           child: CircleAvatar(radius: 16, backgroundColor: col),
                         ),
                       ),
