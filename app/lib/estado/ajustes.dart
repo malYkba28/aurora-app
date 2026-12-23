@@ -12,10 +12,14 @@ class Ajustes extends ChangeNotifier {
   double _escalaTexto = 1.0;
   bool _altoContraste = false;
   bool _menosMovimiento = false;
+  String _tema = 'claro'; // claro | oscuro | sistema
 
   double get escalaTexto => _escalaTexto;
   bool get altoContraste => _altoContraste;
   bool get menosMovimiento => _menosMovimiento;
+  String get tema => _tema;
+
+  static const temas = {'claro': 'Claro', 'oscuro': 'Oscuro', 'sistema': 'Como el celular'};
 
   Future<void> cargar() async {
     try {
@@ -23,6 +27,8 @@ class Ajustes extends ChangeNotifier {
       _escalaTexto = tamanosTexto.containsKey(e) ? e! : 1.0;
       _altoContraste = await _almacen.leer('ajuste_contraste') == 'si';
       _menosMovimiento = await _almacen.leer('ajuste_movimiento') == 'si';
+      final t = await _almacen.leer('ajuste_tema');
+      _tema = temas.containsKey(t) ? t! : 'claro';
       notifyListeners();
     } catch (_) {
       // Si no se pueden leer, se quedan los valores normales.
@@ -46,5 +52,12 @@ class Ajustes extends ChangeNotifier {
     _menosMovimiento = si;
     notifyListeners();
     await _almacen.escribir('ajuste_movimiento', si ? 'si' : 'no');
+  }
+
+  Future<void> cambiarTema(String t) async {
+    if (!temas.containsKey(t)) return;
+    _tema = t;
+    notifyListeners();
+    await _almacen.escribir('ajuste_tema', t);
   }
 }

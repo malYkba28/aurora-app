@@ -331,7 +331,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
     return Column(
       children: [
         Material(
-          color: ColoresAurora.crema,
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
@@ -554,7 +554,9 @@ class _Burbuja extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: mio ? ColoresAurora.durazno.withValues(alpha: 0.35) : Colors.white,
+          color: mio
+              ? ColoresAurora.durazno.withValues(alpha: 0.35)
+              : Theme.of(context).colorScheme.surfaceContainerLowest,
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -580,7 +582,7 @@ class _Burbuja extends StatelessWidget {
                       child: Icon(
                         Icons.volume_up_outlined,
                         size: 14,
-                        color: ColoresAurora.noche.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         semanticLabel: 'Escuchar respuesta',
                       ),
                     ),
@@ -594,7 +596,7 @@ class _Burbuja extends StatelessWidget {
                       child: Icon(
                         Icons.outlined_flag,
                         size: 14,
-                        color: ColoresAurora.noche.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         semanticLabel: 'Reportar respuesta',
                       ),
                     ),
@@ -606,7 +608,7 @@ class _Burbuja extends StatelessWidget {
                       ? 'No se envió'
                       : (item.fecha != null ? hora(item.fecha!) : ''),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: item.fallo ? ColoresAurora.emergencia : ColoresAurora.noche.withValues(alpha: 0.6),
+                    color: item.fallo ? ColoresAurora.emergencia : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
               ],

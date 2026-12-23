@@ -10,32 +10,42 @@ class ColoresAurora {
   static const emergencia = Color(0xFFE5484D); // SOLO para el botón de emergencia
 }
 
-/// Con [altoContraste] el texto es casi negro, el color principal más oscuro y las tarjetas
-/// y campos llevan borde marcado (RNF08).
-ThemeData temaAurora({bool altoContraste = false}) {
-  final texto = altoContraste ? const Color(0xFF12142A) : ColoresAurora.noche;
+/// Con [altoContraste] el texto es más fuerte, el color principal más marcado y las tarjetas
+/// y campos llevan borde (RNF08). Con [oscuro], fondo azul noche con los mismos acentos.
+ThemeData temaAurora({bool altoContraste = false, bool oscuro = false}) {
+  final Color texto, fondo, tarjeta, primario;
+  if (oscuro) {
+    texto = altoContraste ? Colors.white : ColoresAurora.crema;
+    fondo = altoContraste ? const Color(0xFF1B1E33) : ColoresAurora.noche;
+    tarjeta = altoContraste ? const Color(0xFF262A45) : const Color(0xFF3A4066);
+    primario = altoContraste ? const Color(0xFFFFC29E) : ColoresAurora.durazno;
+  } else {
+    texto = altoContraste ? const Color(0xFF12142A) : ColoresAurora.noche;
+    fondo = ColoresAurora.crema;
+    tarjeta = Colors.white;
+    primario = altoContraste ? const Color(0xFF8A3A12) : const Color(0xFFC8693A);
+  }
   final esquema = ColorScheme.fromSeed(
     seedColor: ColoresAurora.durazno,
-    primary: altoContraste ? const Color(0xFF8A3A12) : const Color(0xFFC8693A),
+    brightness: oscuro ? Brightness.dark : Brightness.light,
+    primary: primario,
+    onPrimary: oscuro ? ColoresAurora.noche : Colors.white,
     secondary: ColoresAurora.lavanda,
     tertiary: ColoresAurora.sol,
-    surface: ColoresAurora.crema,
+    surface: fondo,
     onSurface: texto,
+    surfaceContainerLowest: tarjeta,
     onSurfaceVariant: altoContraste ? texto : null,
     outline: altoContraste ? texto : null,
-    error: const Color(0xFFB3261E),
+    error: oscuro ? const Color(0xFFFFB4AB) : const Color(0xFFB3261E),
   );
   final borde = altoContraste ? BorderSide(color: texto, width: 1.5) : BorderSide.none;
   final redondo = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return ThemeData(
     colorScheme: esquema,
-    scaffoldBackgroundColor: ColoresAurora.crema,
-    appBarTheme: AppBarTheme(
-      backgroundColor: ColoresAurora.crema,
-      foregroundColor: texto,
-      elevation: 0,
-      centerTitle: true,
-    ),
+    scaffoldBackgroundColor: fondo,
+    navigationBarTheme: oscuro ? const NavigationBarThemeData(backgroundColor: Color(0xFF262A45)) : null,
+    appBarTheme: AppBarTheme(backgroundColor: fondo, foregroundColor: texto, elevation: 0, centerTitle: true),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: redondo,
@@ -48,7 +58,7 @@ ThemeData temaAurora({bool altoContraste = false}) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+      fillColor: tarjeta,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       enabledBorder: altoContraste
           ? OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: borde)
@@ -57,7 +67,7 @@ ThemeData temaAurora({bool altoContraste = false}) {
     cardTheme: CardThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: borde),
       elevation: 0,
-      color: Colors.white,
+      color: tarjeta,
     ),
   );
 }
