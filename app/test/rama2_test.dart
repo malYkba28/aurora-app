@@ -108,7 +108,7 @@ void main() {
     });
     await abrir(t);
     await irAlChat(t);
-    expect(find.text('20 mensajes hoy'), findsOneWidget);
+    expect(find.text('Quedan 20'), findsOneWidget);
     await t.enterText(find.byKey(const Key('chat_entrada')), 'Hola Rayito');
     await t.tap(find.byKey(const Key('chat_enviar')));
     await esperar(t);
@@ -117,7 +117,7 @@ void main() {
     ]);
     expect(find.text('Hola Rayito'), findsOneWidget);
     expect(find.text('Aquí estoy contigo.'), findsOneWidget);
-    expect(find.text('19 mensajes hoy'), findsOneWidget);
+    expect(find.text('Quedan 19'), findsOneWidget);
     expect(find.byKey(const Key('chat_ayuda')), findsNothing);
   });
 
@@ -186,7 +186,7 @@ void main() {
     await esperar(t);
     expect(find.text('Llegaste al límite de 20 mensajes de hoy.'), findsOneWidget);
     expect(find.text('No se envió'), findsOneWidget);
-    expect(find.text('0 mensajes hoy'), findsOneWidget);
+    expect(find.text('Quedan 0'), findsOneWidget);
   });
 
   testWidgets('perfil: muestra el historial y agrega un contacto validando el teléfono', (t) async {

@@ -1,3 +1,4 @@
+import 'package:aurora/servicios/voz.dart';
 import 'package:aurora/servicios/recordatorios.dart';
 import 'package:aurora/widgets/lanzador.dart';
 import 'package:aurora/widgets/ubicador.dart';
@@ -71,4 +72,33 @@ class RecordatoriosFalsos implements Recordatorios {
     programado = null;
     cancelaciones++;
   }
+}
+
+class VozFalsa implements Voz {
+  VozFalsa({this.permiteDictado = true, this.leer = false});
+  final bool permiteDictado;
+  bool leer;
+  final List<(String, bool)> dicho = [];
+  int calladas = 0;
+  void Function(String)? alOir;
+  void Function()? alTerminar;
+
+  @override
+  Future<void> hablar(String texto, {bool tranquilo = false}) async => dicho.add((texto, tranquilo));
+  @override
+  Future<void> callar() async => calladas++;
+  @override
+  Future<bool> dictar({required void Function(String texto) alOir, required void Function() alTerminar}) async {
+    if (!permiteDictado) return false;
+    this.alOir = alOir;
+    this.alTerminar = alTerminar;
+    return true;
+  }
+
+  @override
+  Future<void> dejarDeDictar() async => alTerminar?.call();
+  @override
+  Future<bool> leerEnVozAlta() async => leer;
+  @override
+  Future<void> guardarLeerEnVozAlta(bool si) async => leer = si;
 }
