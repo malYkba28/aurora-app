@@ -14,6 +14,9 @@ ARCHIVO_ENV = os.environ.get("AURORA_ENV_FILE", ".env")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ARCHIVO_ENV, env_file_encoding="utf-8", extra="ignore")
 
+    # desarrollo | pruebas | produccion. En producción el servidor revisa que todo esté listo antes de arrancar.
+    entorno: str = Field(default="desarrollo", pattern="^(desarrollo|pruebas|produccion)$")
+
     # Conexión a MySQL. Ejemplo:
     # mysql+pymysql://aurora_app:CONTRASEÑA@127.0.0.1:3306/aurora?charset=utf8mb4
     database_url: str
@@ -66,6 +69,27 @@ class Settings(BaseSettings):
     max_intentos_por_cuenta: int = 5
     max_intentos_por_ip: int = 20
     minutos_bloqueo_login: int = 15
+
+
+def problemas_de_produccion(s: Settings) -> list[str]:
+    """Lo que falta para poder abrir el servidor al público. Vacío = listo."""
+    p = []
+    if not s.requerir_ine:
+        p.append("REQUERIR_INE debe ser true")
+    if not s.requerir_cuestionario:
+        p.append("REQUERIR_CUESTIONARIO debe ser true")
+    if not s.linea_crisis_telefono:
+        p.append("falta LINEA_CRISIS_TELEFONO (número oficial de la línea de crisis)")
+    if "pendiente" in s.linea_crisis_nombre.lower():
+        p.append("LINEA_CRISIS_NOMBRE todavía dice 'pendiente'")
+    origenes = [o.strip() for o in s.cors_origenes.split(",") if o.strip()]
+    if any(o == "*" or "localhost" in o or "127.0.0.1" in o or o.startswith("http://") for o in origenes):
+        p.append("CORS_ORIGENES solo debe tener dominios https reales (sin localhost ni *)")
+    if "prueba" in s.database_url or "test" in s.database_url.rsplit("/", 1)[-1]:
+        p.append("DATABASE_URL apunta a una base de pruebas")
+    if "root" in s.database_url.split("@")[0]:
+        p.append("DATABASE_URL no debe usar el usuario root de MySQL")
+    return p
 
 
 @lru_cache
