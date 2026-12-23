@@ -53,11 +53,13 @@ void main() {
   late Sesion sesion;
   late List<(String, Map<String, dynamic>?)> enviados;
   late List<Map<String, dynamic>> citas;
+  late RecordatoriosFalsos rec;
 
   setUp(() {
     srv = ServidorFalso();
     enviados = [];
     citas = [];
+    rec = RecordatoriosFalsos(disponible: false);
     final almacen = AlmacenEnMemoria()
       ..datos['access_token'] = 'A'
       ..datos['refresh_token'] = 'R';
@@ -101,7 +103,7 @@ void main() {
         sesion: sesion,
         lanzador: LanzadorFalso(),
         ubicador: const UbicadorFalso(),
-        recordatorios: RecordatoriosFalsos(disponible: false),
+        recordatorios: rec,
       ),
     );
     await esperar(t);
@@ -147,6 +149,15 @@ void main() {
     expect(enviados.last.$1, 'agendar');
     expect(enviados.last.$2, {'psicologo_id': 7, 'inicio': '2099-01-04T16:50:00', 'modalidad': 'videollamada'});
     expect(find.textContaining('¡Cita agendada!'), findsOneWidget);
+    expect(rec.permisosPedidos, 1);
+  });
+
+  testWidgets('mis citas: programa avisos solo de las citas agendadas (RF13)', (t) async {
+    citas = [cita(1, 'agendada'), cita(5, 'agendada'), cita(2, 'completada'), cita(3, 'cancelada')];
+    await abrirAgenda(t);
+    await t.tap(find.text('Mis citas'));
+    await esperar(t);
+    expect(rec.citas['paciente'], [1, 5]);
   });
 
   testWidgets('mis citas: cancelar, calificar y aviso de rechazo', (t) async {

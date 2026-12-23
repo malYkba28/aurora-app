@@ -3,11 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../api/api.dart';
 import '../../estado/sesion.dart';
+import '../../servicios/recordatorios.dart';
 import '../../tema.dart';
 import '../../util/fechas.dart';
 import '../../widgets/caritas.dart';
 import '../../widgets/comunes.dart';
-import '../agenda/agenda.dart' show modalidades, estadosCita;
+import '../agenda/agenda.dart' show modalidades, estadosCita, sincronizarAvisos;
 import '../agenda/perfil_psicologo.dart' show diasSemana;
 import '../mensajes/chats_psicologo.dart';
 import 'solicitud.dart';
@@ -173,7 +174,9 @@ class _CitasState extends State<_Citas> {
   Future<void> _cargar() async {
     try {
       final l = await _s.api.get('/citas?como=psicologo') as List;
-      if (mounted) setState(() => _citas = l.cast<Map<String, dynamic>>());
+      if (!mounted) return;
+      setState(() => _citas = l.cast<Map<String, dynamic>>());
+      sincronizarAvisos(context.read<Recordatorios>(), 'psicologo', _citas!);
     } catch (e) {
       if (mounted) mostrarError(context, e);
     }

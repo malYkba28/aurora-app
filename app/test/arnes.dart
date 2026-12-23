@@ -72,6 +72,19 @@ class RecordatoriosFalsos implements Recordatorios {
     programado = null;
     cancelaciones++;
   }
+
+  int permisosPedidos = 0;
+  final Map<String, List<int>> citas = {};
+
+  @override
+  Future<bool> pedirPermiso() async {
+    permisosPedidos++;
+    return permiso;
+  }
+
+  @override
+  Future<void> sincronizarCitas(String grupo, List<AvisoCita> lista) async =>
+      citas[grupo] = [for (final c in lista) c.id];
 }
 
 class VozFalsa implements Voz {

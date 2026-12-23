@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../estado/sesion.dart';
+import '../../servicios/recordatorios.dart';
 import '../../tema.dart';
 import '../../util/fechas.dart';
 import '../../widgets/comunes.dart';
@@ -233,12 +234,12 @@ class _MisCitasVistaState extends State<MisCitasVista> {
   Future<void> _cargar() async {
     try {
       final l = await _s.api.get('/citas') as List;
-      if (mounted) {
-        setState(() {
-          _citas = l.cast<Map<String, dynamic>>();
-          _fallo = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _citas = l.cast<Map<String, dynamic>>();
+        _fallo = false;
+      });
+      sincronizarAvisos(context.read<Recordatorios>(), 'paciente', _citas!);
     } catch (_) {
       if (mounted) setState(() => _fallo = true);
     }
@@ -450,4 +451,14 @@ class _DialogoCalificarState extends State<_DialogoCalificar> {
       ],
     );
   }
+}
+
+/// Programa los avisos de las citas agendadas (un día y una hora antes, RF13).
+void sincronizarAvisos(Recordatorios r, String grupo, List<Map<String, dynamic>> citas) {
+  r
+      .sincronizarCitas(grupo, [
+        for (final c in citas)
+          if (c['estado'] == 'agendada') AvisoCita(c['id'] as int, fechaLocal(c['inicio'] as String)),
+      ])
+      .ignore();
 }
