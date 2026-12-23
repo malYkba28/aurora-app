@@ -167,6 +167,10 @@ void main() {
     expect(enviados.last.$1, 'cerrar');
     expect(enviados.last.$2, {'resultado': 'completada'});
 
+    await t.ensureVisible(find.widgetWithText(Tab, 'Pacientes'));
+
+    await t.pump();
+
     await t.tap(find.widgetWithText(Tab, 'Pacientes'));
     await esperar(t);
     await t.tap(find.text('No puedo atenderlo'));
@@ -176,6 +180,10 @@ void main() {
     await t.tap(find.text('Confirmar'));
     await esperar(t);
     expect(enviados.last.$2, {'aceptar': false, 'razon': 'agenda_llena'});
+
+    await t.ensureVisible(find.widgetWithText(Tab, 'Alertas'));
+
+    await t.pump();
 
     await t.tap(find.widgetWithText(Tab, 'Alertas'));
     await esperar(t);

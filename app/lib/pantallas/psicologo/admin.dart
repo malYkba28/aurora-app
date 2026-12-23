@@ -122,17 +122,19 @@ class AdminPantalla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 4,
+    length: 5,
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Administración'),
         bottom: const TabBar(
-          labelPadding: EdgeInsets.symmetric(horizontal: 2),
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
             Tab(text: 'Psicólogos'),
             Tab(text: 'Rayito'),
             Tab(text: 'Mensajes'),
             Tab(text: 'Soporte'),
+            Tab(text: 'Rechazos'),
           ],
         ),
       ),
@@ -150,6 +152,7 @@ class AdminPantalla extends StatelessWidget {
             ayuda: 'Solo ves los mensajes que la revisión automática marcó; el resto del chat es privado.',
           ),
           AdminSoporte(),
+          AdminRechazos(),
         ],
       ),
     ),
@@ -239,6 +242,81 @@ class _ListaRevisionState extends State<_ListaRevision> {
                     ),
                   ],
                 ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+const razonesAdmin = {
+  'agenda_llena': 'Agenda llena',
+  'fuera_especialidad': 'Fuera de su especialidad',
+  'conflicto_interes': 'Conflicto de interés',
+  'otra': 'Otra razón',
+};
+
+/// RF49: psicólogos que rechazan a muchos pacientes nuevos (últimos 90 días).
+class AdminRechazos extends StatefulWidget {
+  const AdminRechazos({super.key});
+
+  @override
+  State<AdminRechazos> createState() => _AdminRechazosState();
+}
+
+class _AdminRechazosState extends State<AdminRechazos> {
+  List<Map<String, dynamic>>? _lista;
+
+  @override
+  void initState() {
+    super.initState();
+    context
+        .read<Sesion>()
+        .api
+        .get('/admin/rechazos')
+        .then(
+          (l) {
+            if (mounted) setState(() => _lista = (l as List).cast<Map<String, dynamic>>());
+          },
+          onError: (Object e) {
+            if (mounted) mostrarError(context, e);
+          },
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _lista;
+    final texto = Theme.of(context).textTheme;
+    if (l == null) return const Center(child: CircularProgressIndicator());
+    return Centrado(
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Text(
+            'Psicólogos que en los últimos 90 días rechazaron a 5 o más pacientes nuevos y a la mitad o más. '
+            'Revisa si los motivos tienen sentido y, si hace falta, contáctalos.',
+            style: texto.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          if (l.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('Nadie está rechazando de más.', textAlign: TextAlign.center),
+            ),
+          for (final p in l)
+            Card(
+              child: ListTile(
+                title: Text(p['nombre'] as String),
+                subtitle: Text(
+                  [
+                    if (p['correo'] != null) p['correo'] as String,
+                    'Rechazó a ${p['rechazados']} de ${p['pacientes_nuevos']} pacientes nuevos',
+                    for (final e in (p['razones'] as Map).entries) '${razonesAdmin[e.key] ?? e.key}: ${e.value}',
+                  ].join('\n'),
+                ),
+                isThreeLine: true,
               ),
             ),
         ],

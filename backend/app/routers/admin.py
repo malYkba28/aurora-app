@@ -1,6 +1,6 @@
 """Administración (RF40): aprobar psicólogos. Solo para el rol admin (el desarrollador)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..cifrado import descifrar
-from ..models import BitacoraAcceso, MensajeIA, MensajePsicologo, Psicologo, ReporteRespuesta, Usuario
+from ..models import (BitacoraAcceso, MensajeIA, MensajePsicologo, Psicologo, RelacionPaciente, ReporteRespuesta,
+                      Usuario)
 from ..notificar import notificar
 from ..security import ahora_utc
 from .auth import usuario_actual
@@ -137,3 +138,43 @@ def marcado_revisado(mensaje_id: int, admin: Usuario = Depends(admin_actual), db
     m.revisado = True
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- RF49: psicólogos que rechazan demasiados pacientes ----------
+
+# Propuesta: en los últimos 90 días, 5 o más rechazos y al menos la mitad de los pacientes nuevos.
+RECHAZOS_MINIMOS = 5
+PROPORCION_MAXIMA = 0.5
+DIAS_REVISION = 90
+
+
+class RechazosOut(BaseModel):
+    psicologo_id: int
+    nombre: str
+    correo: str | None
+    pacientes_nuevos: int
+    rechazados: int
+    razones: dict[str, int]
+
+
+@router.get("/rechazos", response_model=list[RechazosOut])
+def rechazos(admin: Usuario = Depends(admin_actual), db: Session = Depends(get_db)) -> list[RechazosOut]:
+    desde = ahora_utc() - timedelta(days=DIAS_REVISION)
+    filas = db.execute(select(RelacionPaciente.psicologo_id, RelacionPaciente.estado, RelacionPaciente.razon_rechazo)
+                       .where(RelacionPaciente.creado_en >= desde)).all()
+    por_psi: dict[int, list] = {}
+    for pid, estado, razon in filas:
+        por_psi.setdefault(pid, []).append((estado, razon))
+    salida = []
+    for pid, rels in por_psi.items():
+        rech = [r for e, r in rels if e == "rechazada"]
+        if len(rech) < RECHAZOS_MINIMOS or len(rech) / len(rels) < PROPORCION_MAXIMA:
+            continue
+        p = db.get(Psicologo, pid)
+        u = db.get(Usuario, p.usuario_id) if p else None
+        razones: dict[str, int] = {}
+        for r in rech:
+            razones[r or "otra"] = razones.get(r or "otra", 0) + 1
+        salida.append(RechazosOut(psicologo_id=pid, nombre=u.nombre if u else "?", correo=u.correo if u else None,
+                                  pacientes_nuevos=len(rels), rechazados=len(rech), razones=razones))
+    return sorted(salida, key=lambda x: -x.rechazados)

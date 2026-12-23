@@ -152,6 +152,20 @@ void main() {
     expect(rec.permisosPedidos, 1);
   });
 
+  testWidgets('rechazado: ve otros psicólogos sugeridos (RF49)', (t) async {
+    citas = [cita(3, 'cancelada', motivo: 'agenda_llena', inicio: '2026-12-02T16:00:00')];
+    srv.on('GET /psicologos/7/sugerencias', (_) => [
+      {...laura, 'id': 8, 'nombre': 'Marta Ruiz'},
+    ]);
+    await abrirAgenda(t);
+    await t.tap(find.text('Mis citas'));
+    await esperar(t);
+    await t.tap(find.text('Ver otros psicólogos'));
+    await esperar(t);
+    expect(find.text('Otros psicólogos para ti'), findsOneWidget);
+    expect(find.text('Marta Ruiz'), findsOneWidget);
+  });
+
   testWidgets('mis citas: programa avisos solo de las citas agendadas (RF13)', (t) async {
     citas = [cita(1, 'agendada'), cita(5, 'agendada'), cita(2, 'completada'), cita(3, 'cancelada')];
     await abrirAgenda(t);
