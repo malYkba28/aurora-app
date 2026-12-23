@@ -17,6 +17,7 @@ import 'tema.dart';
 import 'widgets/lanzador.dart';
 import 'widgets/ubicador.dart';
 import 'servicios/recordatorios.dart';
+import 'servicios/sonido.dart';
 import 'servicios/voz.dart';
 import 'widgets/rayito.dart';
 
@@ -34,6 +35,7 @@ class AuroraApp extends StatelessWidget {
     this.recordatorios,
     this.voz,
     this.ajustes,
+    this.sonido,
   });
   final Sesion sesion;
   final Lanzador lanzador;
@@ -41,6 +43,7 @@ class AuroraApp extends StatelessWidget {
   final Recordatorios? recordatorios;
   final Voz? voz;
   final Ajustes? ajustes;
+  final Sonido? sonido;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +55,7 @@ class AuroraApp extends StatelessWidget {
         Provider<Recordatorios>(create: (_) => recordatorios ?? RecordatoriosLocales()),
         Provider<Voz>(create: (_) => voz ?? VozDelCelular(sesion.api.almacen)),
         ChangeNotifierProvider<Ajustes>(create: (_) => (ajustes ?? Ajustes(sesion.api.almacen))..cargar()),
+        ProxyProvider<Ajustes, Sonido>(update: (_, a, previo) => previo ?? sonido ?? SonidoReal(a)),
       ],
       child: Consumer<Ajustes>(
         builder: (_, a, _) => MaterialApp(

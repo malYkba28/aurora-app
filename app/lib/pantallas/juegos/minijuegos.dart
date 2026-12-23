@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../estado/sesion.dart';
 import '../../tema.dart';
 import '../../util/fechas.dart';
+import '../../servicios/sonido.dart';
 import '../../widgets/caritas.dart' show usaDaltonismo;
 import '../../widgets/comunes.dart';
 import 'registro_partida.dart';
@@ -96,10 +97,13 @@ class _BurbujasPantallaState extends State<BurbujasPantalla> with SingleTickerPr
                       left: b.x * (c.maxWidth - b.radio * 2),
                       top: c.maxHeight - (_t - b.inicio) * b.velocidad,
                       child: GestureDetector(
-                        onTap: () => setState(() {
-                          _burbujas.remove(b);
-                          _reventadas++;
-                        }),
+                        onTap: () {
+                          context.read<Sonido>().efecto('burbuja');
+                          setState(() {
+                            _burbujas.remove(b);
+                            _reventadas++;
+                          });
+                        },
                         child: Container(
                           key: const Key('burbuja'),
                           width: b.radio * 2,
@@ -166,6 +170,7 @@ class _MemoramaPantallaState extends State<MemoramaPantalla> {
     if (_volteadas.length == 2) {
       final (a, b) = (_volteadas[0], _volteadas[1]);
       if (_cartas[a] == _cartas[b]) {
+        context.read<Sonido>().efecto('pareja');
         setState(() {
           _encontradas.addAll([a, b]);
           _volteadas.clear();
@@ -659,6 +664,7 @@ class _GratitudPantallaState extends State<GratitudPantalla> {
     if (t.isEmpty) return;
     try {
       await _s.api.post('/gratitud', {'texto': t});
+      if (mounted) context.read<Sonido>().efecto('exito');
       _texto.clear();
       await _cargar();
     } catch (e) {

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:aurora/api/almacen_tokens.dart';
 import 'package:aurora/api/api.dart';
 import 'package:aurora/estado/sesion.dart';
+import 'package:aurora/servicios/sonido.dart';
 import 'package:aurora/main.dart';
 import 'package:aurora/pantallas/juegos/minijuegos.dart';
 import 'package:aurora/pantallas/juegos/registro_partida.dart';
@@ -249,15 +250,20 @@ void main() {
   });
 
   group('minijuegos', () {
+    late SonidoFalso sonido;
     Future<void> solo(WidgetTester t, Widget w) async {
+      sonido = SonidoFalso();
       t.view.physicalSize = const Size(1200, 2700);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
       final srv = ServidorFalso()..on('POST /juegos/partidas', (_) => {});
       final sesion = Sesion(Api(baseUrl: 'http://x', almacen: AlmacenEnMemoria(), cliente: srv.cliente));
       await t.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: sesion,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: sesion),
+            Provider<Sonido>.value(value: sonido),
+          ],
           child: MaterialApp(home: w),
         ),
       );
@@ -289,6 +295,7 @@ void main() {
           await t.pump();
         }
       }
+      expect(sonido.efectos, ['pareja']);
       await t.pump(const Duration(seconds: 1));
       expect(
         t.widget<Semantics>(find.descendant(of: cartas[0], matching: find.byType(Semantics)).first).properties.label,
@@ -312,6 +319,8 @@ void main() {
       await t.tap(find.byKey(const Key('burbuja')).first, warnIfMissed: false);
       await t.pump();
       expect(find.text('Reventaste 1'), findsOneWidget);
+      expect(sonido.efectos, ['burbuja']);
+      expect(sonido.musicas, [true]); // música de fondo mientras juega
     });
 
     testWidgets('frasco de gratitud: guardar', (t) async {
@@ -326,9 +335,13 @@ void main() {
           return lista.first;
         });
       final sesion = Sesion(Api(baseUrl: 'http://x', almacen: AlmacenEnMemoria(), cliente: srv.cliente));
+      sonido = SonidoFalso();
       await t.pumpWidget(
-        ChangeNotifierProvider.value(
-          value: sesion,
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: sesion),
+            Provider<Sonido>.value(value: sonido),
+          ],
           child: const MaterialApp(home: GratitudPantalla()),
         ),
       );
@@ -339,6 +352,7 @@ void main() {
       await esperar(t);
       expect(find.text('Mi familia'), findsOneWidget);
       expect(find.text('Tu frasco tiene 1 cosa'), findsOneWidget);
+      expect(sonido.efectos, ['exito']);
     });
 
     testWidgets('jardín muestra el nivel', (t) async {

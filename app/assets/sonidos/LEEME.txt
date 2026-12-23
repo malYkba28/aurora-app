@@ -1,0 +1,10 @@
+Sonidos de Aurora (se agregan después). Formato MP3, cortos y suaves.
+
+efectos/burbuja.mp3   al reventar una burbuja
+efectos/pareja.mp3    al encontrar una pareja en el memorama
+efectos/compra.mp3    al comprar un accesorio
+efectos/exito.mp3     al guardar algo en el frasco de gratitud y al probar el volumen en Ajustes
+musica/fondo.mp3      música tranquila de fondo mientras juegas (se repite)
+
+Si un archivo no existe, la app simplemente no suena. Usa audios propios o con licencia que permita
+usarlos en una app (revisa la licencia antes de agregarlos).

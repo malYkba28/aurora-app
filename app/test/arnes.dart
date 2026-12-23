@@ -1,3 +1,4 @@
+import 'package:aurora/servicios/sonido.dart';
 import 'package:aurora/servicios/voz.dart';
 import 'package:aurora/servicios/recordatorios.dart';
 import 'package:aurora/widgets/lanzador.dart';
@@ -114,4 +115,13 @@ class VozFalsa implements Voz {
   Future<bool> leerEnVozAlta() async => leer;
   @override
   Future<void> guardarLeerEnVozAlta(bool si) async => leer = si;
+}
+
+class SonidoFalso implements Sonido {
+  final List<String> efectos = [];
+  final List<bool> musicas = [];
+  @override
+  Future<void> efecto(String nombre) async => efectos.add(nombre);
+  @override
+  Future<void> musica(bool sonando) async => musicas.add(sonando);
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../api/api.dart';
 import '../../estado/sesion.dart';
+import '../../servicios/sonido.dart';
 
 /// Reloj que usan las partidas (las pruebas lo reemplazan para simular el paso del tiempo).
 DateTime Function() relojPartidas = DateTime.now;
@@ -23,16 +24,23 @@ class _RegistroPartidaState extends State<RegistroPartida> {
   final _inicio = relojPartidas();
   late final Api _api;
   late final ScaffoldMessengerState _avisos;
+  late final Sonido _sonido;
+  bool _listo = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_listo) return;
+    _listo = true;
     _api = context.read<Sesion>().api;
     _avisos = ScaffoldMessenger.of(context);
+    _sonido = context.read<Sonido>();
+    _sonido.musica(true); // música de fondo mientras juegas
   }
 
   @override
   void dispose() {
+    _sonido.musica(false);
     final segundos = relojPartidas().difference(_inicio).inSeconds;
     if (segundos >= widget.minimoSegundos) {
       enviarPartida(_api, _avisos, widget.juego, segundos);

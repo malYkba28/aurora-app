@@ -13,12 +13,16 @@ class Ajustes extends ChangeNotifier {
   bool _altoContraste = false;
   bool _menosMovimiento = false;
   bool _daltonismo = false;
+  double _volumenMusica = 0.5;
+  double _volumenEfectos = 0.7;
   String _tema = 'claro'; // claro | oscuro | sistema
 
   double get escalaTexto => _escalaTexto;
   bool get altoContraste => _altoContraste;
   bool get menosMovimiento => _menosMovimiento;
   bool get daltonismo => _daltonismo;
+  double get volumenMusica => _volumenMusica;
+  double get volumenEfectos => _volumenEfectos;
   String get tema => _tema;
 
   static const temas = {'claro': 'Claro', 'oscuro': 'Oscuro', 'sistema': 'Como el celular'};
@@ -30,6 +34,8 @@ class Ajustes extends ChangeNotifier {
       _altoContraste = await _almacen.leer('ajuste_contraste') == 'si';
       _menosMovimiento = await _almacen.leer('ajuste_movimiento') == 'si';
       _daltonismo = await _almacen.leer('ajuste_daltonismo') == 'si';
+      _volumenMusica = _volumen(await _almacen.leer('ajuste_musica'), 0.5);
+      _volumenEfectos = _volumen(await _almacen.leer('ajuste_efectos'), 0.7);
       final t = await _almacen.leer('ajuste_tema');
       _tema = temas.containsKey(t) ? t! : 'claro';
       notifyListeners();
@@ -49,6 +55,24 @@ class Ajustes extends ChangeNotifier {
     _altoContraste = si;
     notifyListeners();
     await _almacen.escribir('ajuste_contraste', si ? 'si' : 'no');
+  }
+
+  static double _volumen(String? texto, double normal) => (double.tryParse(texto ?? '') ?? normal).clamp(0.0, 1.0);
+
+  /// Volumen de 0 (apagado) a 1. Se guarda al soltar el control.
+  void cambiarVolumenMusica(double v) {
+    _volumenMusica = v.clamp(0.0, 1.0);
+    notifyListeners();
+  }
+
+  void cambiarVolumenEfectos(double v) {
+    _volumenEfectos = v.clamp(0.0, 1.0);
+    notifyListeners();
+  }
+
+  Future<void> guardarVolumenes() async {
+    await _almacen.escribir('ajuste_musica', _volumenMusica.toStringAsFixed(2));
+    await _almacen.escribir('ajuste_efectos', _volumenEfectos.toStringAsFixed(2));
   }
 
   Future<void> cambiarDaltonismo(bool si) async {

@@ -18,10 +18,12 @@ void main() {
   late AlmacenEnMemoria almacen;
   late Sesion sesion;
   late VozFalsa voz;
+  late SonidoFalso sonido;
 
   setUp(() {
     srv = ServidorFalso();
     voz = VozFalsa();
+    sonido = SonidoFalso();
     almacen = AlmacenEnMemoria()
       ..datos['access_token'] = 'A'
       ..datos['refresh_token'] = 'R';
@@ -80,6 +82,7 @@ void main() {
         recordatorios: RecordatoriosFalsos(disponible: false),
         voz: voz,
         ajustes: ajustes,
+        sonido: sonido,
       ),
     );
     await esperar(t);
@@ -120,6 +123,32 @@ void main() {
     expect(a.escalaTexto, 1.15);
     expect(a.altoContraste, isTrue);
     expect(a.menosMovimiento, isTrue);
+  });
+
+  testWidgets('sonido: volumen de música y efectos por separado', (t) async {
+    final a = await abrir(t);
+    expect(a.volumenMusica, 0.5);
+    await t.tap(find.text('Perfil'));
+    await esperar(t);
+    await t.ensureVisible(find.text('Ajustes y accesibilidad'));
+    await t.tap(find.text('Ajustes y accesibilidad'));
+    await esperar(t);
+    final musica = find.byKey(const Key('ajuste_musica'));
+    await t.scrollUntilVisible(musica, 150, scrollable: find.byType(Scrollable).last);
+    await t.pump();
+    await t.drag(musica, const Offset(-600, 0)); // hasta la izquierda: apagada
+    await esperar(t);
+    expect(a.volumenMusica, 0);
+    expect(almacen.datos['ajuste_musica'], '0.00');
+    expect(find.text('Apagado'), findsOneWidget);
+    final efectos = find.byKey(const Key('ajuste_efectos'));
+    await t.scrollUntilVisible(efectos, 150, scrollable: find.byType(Scrollable).last);
+    await t.pump();
+    await t.drag(efectos, const Offset(600, 0));
+    await esperar(t);
+    expect(a.volumenEfectos, 1);
+    expect(almacen.datos['ajuste_efectos'], '1.00');
+    expect(sonido.efectos, ['exito']); // suena para escuchar cómo quedó
   });
 
   testWidgets('colores para daltonismo: cambian las caritas y se guardan', (t) async {
