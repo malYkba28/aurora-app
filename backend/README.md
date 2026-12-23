@@ -148,3 +148,31 @@ Regístrate en la app con tu correo y luego, en la carpeta `backend` con el ento
 ```
 python scripts/hacer_admin.py tu_correo@ejemplo.com
 ```
+
+## Entorno de pruebas con datos falsos (RNF10)
+
+Una base **separada** (`aurora_pruebas`) con cuentas y datos inventados, para probar sin tocar datos reales.
+
+1. Crea la base con todas las migraciones (te pide la contraseña de `root` de MySQL):
+   ```powershell
+   python scripts/crear_base_pruebas.py
+   ```
+   Si ya existía y la quieres desde cero: `python scripts/crear_base_pruebas.py --reemplazar`.
+2. Copia tu `.env` a **`.env.pruebas`** y cambia solo el final de `DATABASE_URL`: `/aurora` → `/aurora_pruebas`.
+   Pon también `REQUERIR_INE=false` y `REQUERIR_CUESTIONARIO=false`. (`.env.pruebas` no se sube a GitHub.)
+3. Llena la base con datos falsos:
+   ```powershell
+   $env:AURORA_ENV_FILE=".env.pruebas"
+   python scripts/datos_prueba.py
+   ```
+   Crea `admin@prueba.aurora`, 6 psicólogos (`psi1@…` a `psi6@…`, el 6 sin aprobar) y 20 usuarios
+   (`usuario01@…` a `usuario20@…`) con ánimo, chats, contactos, juegos y citas. Contraseña de todas: `Prueba1234`.
+   Para borrarlos: `python scripts/datos_prueba.py --borrar`.
+4. Arranca el backend con esa base (en la misma ventana de PowerShell):
+   ```powershell
+   $env:AURORA_ENV_FILE=".env.pruebas"
+   uvicorn app.main:app --reload
+   ```
+   Para volver a tu base normal, cierra la ventana o escribe `Remove-Item Env:AURORA_ENV_FILE`.
+
+Por seguridad, `datos_prueba.py` se niega a correr si el nombre de la base no contiene "prueba" o "test".

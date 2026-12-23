@@ -6,7 +6,7 @@ USE aurora;
 
 -- Ambos deben aceptar el chat (RF29)
 SET @c1 := (SELECT COUNT(*) FROM information_schema.COLUMNS
-            WHERE TABLE_SCHEMA = 'aurora' AND TABLE_NAME = 'relacion_paciente' AND COLUMN_NAME = 'chat_paciente');
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'relacion_paciente' AND COLUMN_NAME = 'chat_paciente');
 SET @sql := IF(@c1 = 0,
   'ALTER TABLE relacion_paciente ADD COLUMN chat_paciente BOOLEAN NOT NULL DEFAULT FALSE, ADD COLUMN chat_psicologo BOOLEAN NOT NULL DEFAULT FALSE',
   'SELECT 1');
