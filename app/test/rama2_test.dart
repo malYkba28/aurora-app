@@ -202,7 +202,10 @@ void main() {
     await t.tap(find.text('Perfil'));
     await esperar(t);
     expect(find.text('Kevin Bernal'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Buen día'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Buen día'), findsOneWidget);
+    await t.ensureVisible(find.text('Contactos de confianza'));
+    await t.pump();
     await t.tap(find.text('Contactos de confianza'));
     await esperar(t);
     expect(find.text('Todavía no tienes contactos de confianza.'), findsOneWidget);
