@@ -12,6 +12,7 @@ import 'ajustes.dart';
 import 'avatar.dart';
 import 'ayuda/soporte.dart';
 import 'contactos.dart';
+import 'mis_datos.dart';
 import 'psicologo/admin.dart';
 import 'psicologo/panel.dart';
 import 'tutor.dart';
@@ -184,6 +185,14 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const AjustesPantalla())),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.folder_shared_outlined),
+                  title: const Text('Mis datos'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const MisDatosPantalla())),
                 ),
                 const Divider(height: 1),
                 ListTile(
