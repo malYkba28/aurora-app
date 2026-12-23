@@ -3,15 +3,19 @@
 from datetime import date, timedelta
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+import hashlib
+import hmac
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Sesion, Usuario
+from ..models import IntentoLogin, Sesion, Usuario
+from ..notificar import notificar
 from ..schemas import LoginIn, RefreshIn, RegistroIn, TokensOut, UsuarioOut
 from ..security import (
     ahora_utc,
@@ -116,9 +120,33 @@ def registro(datos: RegistroIn, db: Session = Depends(get_db)) -> UsuarioOut:
     return _usuario_out(usuario)
 
 
+def _huella(valor: str) -> str:
+    """No se guarda el correo ni la IP tal cual, solo una huella con la clave del servidor."""
+    return hmac.new(get_settings().jwt_secret.encode(), valor.encode(), hashlib.sha256).hexdigest()
+
+
+def _fallidos(db: Session, campo, valor: str, desde) -> int:
+    return db.scalar(select(func.count(IntentoLogin.id)).where(
+        campo == valor, IntentoLogin.exito.is_(False), IntentoLogin.creado_en >= desde)) or 0
+
+
 @router.post("/login", response_model=TokensOut)
-def login(datos: LoginIn, db: Session = Depends(get_db)) -> TokensOut:
+def login(datos: LoginIn, request: Request, db: Session = Depends(get_db)) -> TokensOut:
+    s = get_settings()
     ident = datos.usuario.strip()
+    cuenta = _huella(ident.lower())
+    ip = _huella(request.client.host if request.client else "?")
+    ahora = ahora_utc()
+    desde = ahora - timedelta(minutes=s.minutos_bloqueo_login)
+    db.execute(delete(IntentoLogin).where(IntentoLogin.creado_en < ahora - timedelta(days=1)))  # limpieza
+
+    # Límite de intentos fallidos (por cuenta y por IP) para frenar a quien intenta adivinar contraseñas.
+    if (_fallidos(db, IntentoLogin.cuenta, cuenta, desde) >= s.max_intentos_por_cuenta
+            or _fallidos(db, IntentoLogin.ip, ip, desde) >= s.max_intentos_por_ip):
+        db.commit()
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            f"Demasiados intentos. Espera {s.minutos_bloqueo_login} minutos e inténtalo de nuevo.")
+
     usuario = db.scalars(
         select(Usuario).where(or_(Usuario.correo == ident.lower(), Usuario.telefono == ident))
     ).first()
@@ -126,7 +154,17 @@ def login(datos: LoginIn, db: Session = Depends(get_db)) -> TokensOut:
     # Se verifica siempre la contraseña (aunque no exista el usuario) para no revelar qué cuentas existen
     ok = verificar_contrasena(datos.contrasena, usuario.contrasena_hash if usuario else None)
     if not usuario or not ok or usuario.estado != "activo":
+        previos = _fallidos(db, IntentoLogin.cuenta, cuenta, desde)
+        db.add(IntentoLogin(cuenta=cuenta, ip=ip, exito=False, creado_en=ahora))
+        if usuario is not None and previos + 1 == s.max_intentos_por_cuenta:  # se avisa una vez, al bloquear
+            notificar(db, usuario.id, "sistema", "Intentos de inicio de sesión",
+                      "Alguien intentó entrar a tu cuenta varias veces con una contraseña incorrecta. "
+                      "Si no fuiste tú, cambia tu contraseña.")
+        db.commit()
         raise _CREDENCIALES_INVALIDAS
+    # Al entrar bien se borran los fallidos de esa cuenta
+    db.execute(delete(IntentoLogin).where(IntentoLogin.cuenta == cuenta))
+    db.add(IntentoLogin(cuenta=cuenta, ip=ip, exito=True, creado_en=ahora))
     return _emitir_tokens(db, usuario, datos.dispositivo)
 
 
