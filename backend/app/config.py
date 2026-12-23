@@ -1,13 +1,18 @@
 """Configuración del backend. Los valores se leen del archivo .env."""
 
+import os
 from functools import lru_cache
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Archivo de configuración: .env, o el que diga AURORA_ENV_FILE (por ejemplo .env.pruebas o .env.produccion).
+ARCHIVO_ENV = os.environ.get("AURORA_ENV_FILE", ".env")
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ARCHIVO_ENV, env_file_encoding="utf-8", extra="ignore")
 
     # Conexión a MySQL. Ejemplo:
     # mysql+pymysql://aurora_app:CONTRASEÑA@127.0.0.1:3306/aurora?charset=utf8mb4
