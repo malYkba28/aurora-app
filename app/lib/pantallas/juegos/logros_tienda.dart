@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../estado/sesion.dart';
 import '../../tema.dart';
+import '../../util/fechas.dart';
 import '../../widgets/comunes.dart';
 import '../avatar.dart';
 
@@ -74,14 +75,17 @@ class Soles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '${mas ? 'más ' : ''}$cantidad Soles',
-        excludeSemantics: true,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wb_sunny, size: 18, color: ColoresAurora.durazno),
-          const SizedBox(width: 4),
-          Text('${mas ? '+' : ''}$cantidad${palabra ? ' Soles' : ''}'),
-        ]),
-      );
+    label: '${mas ? 'más ' : ''}$cantidad Soles',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.wb_sunny, size: 18, color: ColoresAurora.durazno),
+        const SizedBox(width: 4),
+        Text('${mas ? '+' : ''}$cantidad${palabra ? ' Soles' : ''}'),
+      ],
+    ),
+  );
 }
 
 const iconosSlot = {'cabeza': 'Cabeza', 'cara': 'Cara', 'cuello': 'Cuello'};
@@ -191,13 +195,23 @@ class _TiendaPantallaState extends State<TiendaPantalla> {
                     'Gana Soles registrando tu ánimo, haciendo ejercicios y jugando.',
                     textAlign: TextAlign.center,
                   ),
+                  if (t['evento'] != null) ...[
+                    const SizedBox(height: 8),
+                    BannerEvento(evento: (t['evento'] as Map).cast<String, dynamic>()),
+                  ],
                   const SizedBox(height: 8),
                   for (final c in _cos)
                     Card(
                       child: ListTile(
                         leading: Icon(accesorios[c['codigo']]?.$1 ?? Icons.star),
                         title: Text(c['nombre'] as String),
-                        subtitle: Text(iconosSlot[c['slot']] ?? ''),
+                        subtitle: Text(
+                          [
+                            iconosSlot[c['slot']] ?? '',
+                            if (c['evento'] != null) 'De temporada',
+                            if (c['disponible_hasta'] != null) 'hasta el ${diaYMes(c['disponible_hasta'] as String)}',
+                          ].join(' · '),
+                        ),
                         trailing: c['tengo'] == true
                             ? FilledButton.tonal(
                                 style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
@@ -218,6 +232,50 @@ class _TiendaPantallaState extends State<TiendaPantalla> {
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Aviso del evento de temporada (Juegos y Tienda).
+class BannerEvento extends StatelessWidget {
+  const BannerEvento({super.key, required this.evento, this.alTocar});
+  final Map<String, dynamic> evento;
+  final VoidCallback? alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = Theme.of(context).textTheme;
+    return Card(
+      key: const Key('banner_evento'),
+      color: ColoresAurora.lavanda.withValues(alpha: 0.3),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: alTocar,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(accesorios[evento['accesorio']]?.$1 ?? Icons.celebration, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(evento['nombre'] as String, style: texto.titleMedium),
+                    Text(evento['mensaje'] as String),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${evento['accesorio_nombre']} en la tienda hasta el ${diaYMes(evento['termina'] as String)}.',
+                      style: texto.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              if (alTocar != null) const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
