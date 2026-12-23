@@ -40,6 +40,12 @@ const accesorios = <String, (IconData, String)>{
   'lentes_estrella': (Icons.auto_awesome, 'cara'),
   'bufanda': (Icons.waves, 'cuello'),
   'mono': (Icons.cruelty_free, 'cuello'),
+  // De temporada (eventos)
+  'gorro_festivo': (Icons.celebration, 'cabeza'),
+  'corazon': (Icons.favorite, 'cuello'),
+  'corona_mariposas': (Icons.spa, 'cabeza'),
+  'liston_salud_mental': (Icons.volunteer_activism, 'cuello'),
+  'flor_cempasuchil': (Icons.filter_vintage, 'cabeza'),
 };
 
 /// Vista del avatar en 2D, con sus accesorios puestos.

@@ -12,7 +12,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from .. import eventos
 from ..cifrado import cifrar, descifrar
+from ..eventos import EVENTOS, cosmetico_de_evento, evento_activo, fin_del_evento
 from ..db import get_db
 from ..models import (
     Avatar,
@@ -60,6 +62,8 @@ COSMETICOS = {
     "mono": {"nombre": "Moño", "slot": "cuello", "precio": 20},
     "halo_rayito": {"nombre": "Halo de Rayito", "slot": "cabeza", "precio": None},  # solo por logro
 }
+# Accesorios de los eventos de temporada: solo se compran mientras dura su evento.
+COSMETICOS.update({e[4]: {"nombre": e[5], "slot": e[6], "precio": e[7]} for e in EVENTOS.values()})
 
 # Logros: (nombre, descripción, Soles de premio, accesorio de premio)
 LOGROS = {
@@ -270,11 +274,32 @@ class CosmeticoOut(BaseModel):
     precio_soles: int | None
     tengo: bool
     equipado: bool
+    evento: str | None = None  # nombre del evento si es de temporada
+    disponible_hasta: date | None = None
+
+
+class EventoOut(BaseModel):
+    codigo: str
+    nombre: str
+    mensaje: str
+    termina: date
+    accesorio: str
+    accesorio_nombre: str
 
 
 class TiendaOut(BaseModel):
     soles: int
     cosmeticos: list[CosmeticoOut]
+    evento: EventoOut | None = None
+
+
+def _evento_out(hoy: date) -> EventoOut | None:
+    c = evento_activo(hoy)
+    if c is None:
+        return None
+    nombre, _, _, mensaje, acc, acc_nombre, _, _ = EVENTOS[c]
+    return EventoOut(codigo=c, nombre=nombre, mensaje=mensaje, termina=fin_del_evento(c, hoy), accesorio=acc,
+                     accesorio_nombre=acc_nombre)
 
 
 def _equipados(db: Session, uid: int) -> list[str]:
@@ -285,9 +310,19 @@ def _equipados(db: Session, uid: int) -> list[str]:
 def _tienda(db: Session, uid: int) -> TiendaOut:
     tengo = set(db.scalars(select(Inventario.cosmetico).where(Inventario.usuario_id == uid)).all())
     eq = set(_equipados(db, uid))
-    return TiendaOut(soles=saldo(db, uid), cosmeticos=[
-        CosmeticoOut(codigo=c, nombre=d["nombre"], slot=d["slot"], precio_soles=d["precio"], tengo=c in tengo,
-                     equipado=c in eq) for c, d in COSMETICOS.items()])
+    hoy = eventos.hoy_local()
+    activo = evento_activo(hoy)
+    lista = []
+    for c, d in COSMETICOS.items():
+        ev = cosmetico_de_evento(c)
+        if ev is not None and ev != activo and c not in tengo:
+            continue  # los de temporada solo se ven durante su evento, o si ya los tienes
+        lista.append(CosmeticoOut(
+            codigo=c, nombre=d["nombre"], slot=d["slot"], precio_soles=d["precio"], tengo=c in tengo,
+            equipado=c in eq, evento=EVENTOS[ev][0] if ev else None,
+            disponible_hasta=fin_del_evento(ev, hoy) if ev is not None and ev == activo else None))
+    lista.sort(key=lambda c: c.disponible_hasta is None)  # primero el del evento actual
+    return TiendaOut(soles=saldo(db, uid), cosmeticos=lista, evento=_evento_out(hoy))
 
 
 @router.get("/tienda", response_model=TiendaOut)
@@ -304,6 +339,9 @@ def comprar(codigo: str, usuario: Usuario = Depends(usuario_actual), db: Session
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Accesorio no encontrado")
     if c["precio"] is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Este accesorio se gana con un logro")
+    ev = cosmetico_de_evento(codigo)
+    if ev is not None and ev != evento_activo(eventos.hoy_local()):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Este accesorio solo está disponible durante su evento")
     if _tiene(db, usuario.id, codigo):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya tienes este accesorio")
     if saldo(db, usuario.id) < c["precio"]:
@@ -334,6 +372,12 @@ def equipar(datos: EquiparIn, usuario: Usuario = Depends(usuario_actual), db: Se
     a.configuracion = {**(a.configuracion or {}), "cosmeticos": list(dict.fromkeys(datos.cosmeticos))}
     db.commit()
     return _tienda(db, usuario.id)
+
+
+
+@router.get("/eventos/actual", response_model=EventoOut | None)
+def evento_actual(usuario: Usuario = Depends(usuario_actual)) -> EventoOut | None:
+    return _evento_out(eventos.hoy_local())
 
 
 # ---------- Frasco de gratitud (RF18 #6) ----------

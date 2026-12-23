@@ -153,6 +153,49 @@ void main() {
       expect(find.byKey(const Key('respiracion_boton')), findsOneWidget);
     });
 
+    testWidgets('evento de temporada: aviso en Juegos y accesorio en la tienda', (t) async {
+      const evento = {
+        'codigo': 'fin_de_ano',
+        'nombre': 'Fiestas de fin de año',
+        'mensaje': 'Aquí estamos contigo.',
+        'termina': '2027-01-06',
+        'accesorio': 'gorro_festivo',
+        'accesorio_nombre': 'Gorro festivo',
+      };
+      srv.on('GET /eventos/actual', (_) => evento);
+      srv.on('GET /avatar', (_) => {'tipo_base': 'animal', 'configuracion': {}});
+      srv.on('GET /tienda', (_) => {
+        'soles': 10,
+        'evento': evento,
+        'cosmeticos': [
+          {
+            'codigo': 'gorro_festivo',
+            'nombre': 'Gorro festivo',
+            'slot': 'cabeza',
+            'precio_soles': 40,
+            'tengo': false,
+            'equipado': false,
+            'evento': 'Fiestas de fin de año',
+            'disponible_hasta': '2027-01-06',
+          },
+        ],
+      });
+      await abrirJuegos(t);
+      expect(find.text('Fiestas de fin de año'), findsOneWidget);
+      expect(find.text('Gorro festivo en la tienda hasta el 6 de enero.'), findsOneWidget);
+      await t.tap(find.byKey(const Key('banner_evento')));
+      await esperar(t);
+      expect(find.text('Tienda'), findsOneWidget);
+      expect(find.textContaining('De temporada · hasta el 6 de enero'), findsOneWidget);
+    });
+
+    testWidgets('sin evento no hay aviso', (t) async {
+      srv.on('GET /eventos/actual', (_) => null);
+      await abrirJuegos(t);
+      expect(find.byKey(const Key('banner_evento')), findsNothing);
+      expect(find.byKey(const Key('juegos_soles')), findsOneWidget);
+    });
+
     testWidgets('tienda: comprar y ponerse un accesorio', (t) async {
       var tengo = false, puesto = false, soles = 40;
       Map<String, dynamic> tienda() => {

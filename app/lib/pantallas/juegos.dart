@@ -30,6 +30,7 @@ class JuegosPantalla extends StatefulWidget {
 
 class _JuegosPantallaState extends State<JuegosPantalla> {
   Map<String, dynamic>? _estado;
+  Map<String, dynamic>? _evento;
 
   @override
   void initState() {
@@ -39,8 +40,11 @@ class _JuegosPantallaState extends State<JuegosPantalla> {
 
   Future<void> _cargar() async {
     try {
-      final e = await context.read<Sesion>().api.get('/juegos/estado') as Map<String, dynamic>;
+      final api = context.read<Sesion>().api;
+      final e = await api.get('/juegos/estado') as Map<String, dynamic>;
       if (mounted) setState(() => _estado = e);
+      final ev = await api.get('/eventos/actual') as Map<String, dynamic>?;
+      if (mounted) setState(() => _evento = ev);
     } catch (_) {
       // sin conexión: se puede jugar igual, solo no se ven los Soles
     }
@@ -123,6 +127,13 @@ class _JuegosPantallaState extends State<JuegosPantalla> {
                 ),
               ),
             ),
+            if (_evento != null) ...[
+              const SizedBox(height: 8),
+              BannerEvento(
+                evento: _evento!,
+                alTocar: () => _abrir(const TiendaPantalla(), cuentaTiempo: false),
+              ),
+            ],
             const SizedBox(height: 16),
             Text('Para relajarte', style: texto.titleLarge),
             const Text('Siempre disponibles, sin límite.'),

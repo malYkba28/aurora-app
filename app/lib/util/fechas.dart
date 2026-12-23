@@ -30,3 +30,11 @@ String diaLargo(DateTime f) {
     'noviembre', 'diciembre'];
   return '${dias[f.weekday - 1]} ${f.day} de ${meses[f.month - 1]}';
 }
+
+/// "6 de enero", para fechas sin hora ("2027-01-06").
+String diaYMes(String fecha) {
+  const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+    'noviembre', 'diciembre'];
+  final f = DateTime.parse(fecha);
+  return '${f.day} de ${meses[f.month - 1]}';
+}
