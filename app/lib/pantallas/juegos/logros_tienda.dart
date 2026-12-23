@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../estado/sesion.dart';
+import '../../servicios/sonido.dart';
 import '../../tema.dart';
 import '../../util/fechas.dart';
 import '../../widgets/comunes.dart';
@@ -144,8 +145,11 @@ class _TiendaPantallaState extends State<TiendaPantalla> {
     }
   }
 
-  void _comprar(Map<String, dynamic> c) =>
-      _hacer(() => _s.api.post('/tienda/${c['codigo']}/comprar'), '¡Compraste ${c['nombre']}!');
+  void _comprar(Map<String, dynamic> c) => _hacer(() async {
+    final r = await _s.api.post('/tienda/${c['codigo']}/comprar');
+    if (mounted) context.read<Sonido>().efecto('compra');
+    return r;
+  }, '¡Compraste ${c['nombre']}!');
 
   void _ponerQuitar(Map<String, dynamic> c) {
     final puestos = _cos.where((x) => x['equipado'] == true).toList();

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../estado/ajustes.dart';
+import '../servicios/sonido.dart';
 import '../widgets/comunes.dart';
 import '../widgets/rayito.dart';
 
@@ -88,6 +89,34 @@ class AjustesPantalla extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+            Text('Sonido', style: texto.titleMedium),
+            Card(
+              child: Column(
+                children: [
+                  _Volumen(
+                    clave: 'ajuste_musica',
+                    icono: Icons.music_note_outlined,
+                    titulo: 'Música de fondo',
+                    valor: a.volumenMusica,
+                    cambiar: a.cambiarVolumenMusica,
+                    soltar: (_) => a.guardarVolumenes(),
+                  ),
+                  const Divider(height: 1),
+                  _Volumen(
+                    clave: 'ajuste_efectos',
+                    icono: Icons.notifications_active_outlined,
+                    titulo: 'Efectos',
+                    valor: a.volumenEfectos,
+                    cambiar: a.cambiarVolumenEfectos,
+                    soltar: (_) {
+                      a.guardarVolumenes();
+                      context.read<Sonido>().efecto('exito'); // para escuchar cómo quedó
+                    },
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 12),
             Text(
               'Estos ajustes se guardan solo en este celular. También puedes usar el lector de pantalla y '
@@ -97,6 +126,54 @@ class AjustesPantalla extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Volumen extends StatelessWidget {
+  const _Volumen({
+    required this.clave,
+    required this.icono,
+    required this.titulo,
+    required this.valor,
+    required this.cambiar,
+    required this.soltar,
+  });
+  final String clave;
+  final IconData icono;
+  final String titulo;
+  final double valor;
+  final ValueChanged<double> cambiar;
+  final ValueChanged<double> soltar;
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = (valor * 100).round();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(valor == 0 ? Icons.volume_off_outlined : icono, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(titulo)),
+              Text(valor == 0 ? 'Apagado' : '$pct %'),
+              const SizedBox(width: 8),
+            ],
+          ),
+          Slider(
+            key: Key(clave),
+            value: valor,
+            divisions: 10,
+            label: valor == 0 ? 'Apagado' : '$pct %',
+            semanticFormatterCallback: (v) => v == 0 ? '$titulo apagado' : '$titulo al ${(v * 100).round()} por ciento',
+            onChanged: cambiar,
+            onChangeEnd: soltar,
+          ),
+        ],
       ),
     );
   }
