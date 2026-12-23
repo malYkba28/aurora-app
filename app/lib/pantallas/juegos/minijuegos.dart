@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../estado/sesion.dart';
 import '../../tema.dart';
 import '../../util/fechas.dart';
+import '../../widgets/caritas.dart' show usaDaltonismo;
 import '../../widgets/comunes.dart';
 import 'registro_partida.dart';
 
@@ -390,15 +391,33 @@ class MandalasPantalla extends StatefulWidget {
 class _MandalasPantallaState extends State<MandalasPantalla> {
   final Map<(int, int), Color> _colores = {};
   Color _pincel = ColoresAurora.durazno;
-  static const paleta = [
-    ColoresAurora.durazno,
-    ColoresAurora.lavanda,
-    ColoresAurora.sol,
-    Color(0xFF8FD3C1),
-    Color(0xFF9CC5F2),
-    Color(0xFFF2A0B8),
-    Colors.white,
+  static const paleta = <(String, Color)>[
+    ('Durazno', ColoresAurora.durazno),
+    ('Lavanda', ColoresAurora.lavanda),
+    ('Amarillo', ColoresAurora.sol),
+    ('Verde agua', Color(0xFF8FD3C1)),
+    ('Azul cielo', Color(0xFF9CC5F2)),
+    ('Rosa', Color(0xFFF2A0B8)),
+    ('Blanco', Colors.white),
   ];
+
+  /// Para daltonismo (Okabe-Ito): colores que no se confunden entre sí.
+  static const paletaDaltonismo = <(String, Color)>[
+    ('Naranja', Color(0xFFE69F00)),
+    ('Celeste', Color(0xFF56B4E9)),
+    ('Verde', Color(0xFF009E73)),
+    ('Amarillo', Color(0xFFF0E442)),
+    ('Azul', Color(0xFF0072B2)),
+    ('Bermellón', Color(0xFFD55E00)),
+    ('Rosa', Color(0xFFCC79A7)),
+    ('Blanco', Colors.white),
+  ];
+
+  List<(String, Color)> _paleta(BuildContext context) {
+    final p = usaDaltonismo(context) ? paletaDaltonismo : paleta;
+    if (!p.any((x) => x.$2 == _pincel)) _pincel = p.first.$2; // al cambiar de paleta
+    return p;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -434,17 +453,29 @@ class _MandalasPantallaState extends State<MandalasPantalla> {
               child: Wrap(
                 spacing: 10,
                 children: [
-                  for (final col in paleta)
-                    Semantics(
-                      button: true,
-                      selected: _pincel == col,
-                      label: 'Color',
-                      child: GestureDetector(
-                        onTap: () => setState(() => _pincel = col),
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: _pincel == col ? Theme.of(context).colorScheme.onSurface : Colors.black12,
-                          child: CircleAvatar(radius: 16, backgroundColor: col),
+                  for (final (nombre, col) in _paleta(context))
+                    Tooltip(
+                      message: nombre,
+                      excludeFromSemantics: true,
+                      child: Semantics(
+                        button: true,
+                        selected: _pincel == col,
+                        label: 'Color $nombre',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: () => setState(() => _pincel = col),
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: _pincel == col ? Theme.of(context).colorScheme.onSurface : Colors.black12,
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: col,
+                              // la palomita marca el color elegido sin depender del color
+                              child: _pincel == col
+                                  ? Icon(Icons.check, size: 18, color: col.computeLuminance() > 0.5 ? Colors.black : Colors.white)
+                                  : null,
+                            ),
+                          ),
                         ),
                       ),
                     ),

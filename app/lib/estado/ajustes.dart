@@ -12,11 +12,13 @@ class Ajustes extends ChangeNotifier {
   double _escalaTexto = 1.0;
   bool _altoContraste = false;
   bool _menosMovimiento = false;
+  bool _daltonismo = false;
   String _tema = 'claro'; // claro | oscuro | sistema
 
   double get escalaTexto => _escalaTexto;
   bool get altoContraste => _altoContraste;
   bool get menosMovimiento => _menosMovimiento;
+  bool get daltonismo => _daltonismo;
   String get tema => _tema;
 
   static const temas = {'claro': 'Claro', 'oscuro': 'Oscuro', 'sistema': 'Como el celular'};
@@ -27,6 +29,7 @@ class Ajustes extends ChangeNotifier {
       _escalaTexto = tamanosTexto.containsKey(e) ? e! : 1.0;
       _altoContraste = await _almacen.leer('ajuste_contraste') == 'si';
       _menosMovimiento = await _almacen.leer('ajuste_movimiento') == 'si';
+      _daltonismo = await _almacen.leer('ajuste_daltonismo') == 'si';
       final t = await _almacen.leer('ajuste_tema');
       _tema = temas.containsKey(t) ? t! : 'claro';
       notifyListeners();
@@ -46,6 +49,12 @@ class Ajustes extends ChangeNotifier {
     _altoContraste = si;
     notifyListeners();
     await _almacen.escribir('ajuste_contraste', si ? 'si' : 'no');
+  }
+
+  Future<void> cambiarDaltonismo(bool si) async {
+    _daltonismo = si;
+    notifyListeners();
+    await _almacen.escribir('ajuste_daltonismo', si ? 'si' : 'no');
   }
 
   Future<void> cambiarMenosMovimiento(bool si) async {

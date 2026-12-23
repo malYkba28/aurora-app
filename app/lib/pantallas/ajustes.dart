@@ -71,6 +71,14 @@ class AjustesPantalla extends StatelessWidget {
                   ),
                   const Divider(height: 1),
                   SwitchListTile(
+                    key: const Key('ajuste_daltonismo'),
+                    title: const Text('Colores para daltonismo'),
+                    subtitle: const Text('Colores que se distinguen bien con cualquier tipo de daltonismo.'),
+                    value: a.daltonismo,
+                    onChanged: a.cambiarDaltonismo,
+                  ),
+                  const Divider(height: 1),
+                  SwitchListTile(
                     key: const Key('ajuste_movimiento'),
                     title: const Text('Menos movimiento'),
                     subtitle: const Text('Rayito y las pantallas se mueven menos.'),

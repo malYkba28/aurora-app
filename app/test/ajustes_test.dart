@@ -3,6 +3,7 @@ import 'package:aurora/api/api.dart';
 import 'package:aurora/estado/ajustes.dart';
 import 'package:aurora/estado/sesion.dart';
 import 'package:aurora/main.dart';
+import 'package:aurora/widgets/caritas.dart';
 import 'package:aurora/widgets/rayito.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,9 +108,10 @@ void main() {
     await esperar(t);
     expect(almacen.datos['ajuste_contraste'], 'si');
     expect(almacen.datos['ajuste_movimiento'], 'si');
-    expect(MediaQuery.disableAnimationsOf(contexto), isTrue);
-    expect(Theme.of(contexto).cardTheme.shape, isA<RoundedRectangleBorder>());
-    expect((Theme.of(contexto).cardTheme.shape! as RoundedRectangleBorder).side.width, 1.5);
+    final despues = t.element(find.byKey(const Key('ajuste_movimiento')));
+    expect(MediaQuery.disableAnimationsOf(despues), isTrue);
+    expect(Theme.of(despues).cardTheme.shape, isA<RoundedRectangleBorder>());
+    expect((Theme.of(despues).cardTheme.shape! as RoundedRectangleBorder).side.width, 1.5);
   });
 
   testWidgets('los ajustes guardados se cargan al abrir la app', (t) async {
@@ -118,6 +120,28 @@ void main() {
     expect(a.escalaTexto, 1.15);
     expect(a.altoContraste, isTrue);
     expect(a.menosMovimiento, isTrue);
+  });
+
+  testWidgets('colores para daltonismo: cambian las caritas y se guardan', (t) async {
+    final a = await abrir(t);
+    Color colorDe(int v) => t.widget<Icon>(find.byIcon(caritas[v]!.$1).first).color!;
+    expect(colorDe(1), caritas[1]!.$3);
+    await t.tap(find.text('Perfil'));
+    await esperar(t);
+    await t.ensureVisible(find.text('Ajustes y accesibilidad'));
+    await t.tap(find.text('Ajustes y accesibilidad'));
+    await esperar(t);
+    await t.ensureVisible(find.byKey(const Key('ajuste_daltonismo')));
+    await t.tap(find.byKey(const Key('ajuste_daltonismo')));
+    await esperar(t);
+    expect(a.daltonismo, isTrue);
+    expect(almacen.datos['ajuste_daltonismo'], 'si');
+    await t.pageBack();
+    await esperar(t);
+    await t.tap(find.text('Inicio'));
+    await esperar(t);
+    expect(colorDe(1), coloresDaltonismo[1]);
+    expect(colorDe(5), coloresDaltonismo[5]);
   });
 
   testWidgets('modo oscuro: se elige en Ajustes, se guarda y cambia los colores', (t) async {

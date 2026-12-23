@@ -52,7 +52,7 @@ class GraficaAnimo extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: CustomPaint(
-                painter: _Barras(valores),
+                painter: _Barras(valores, daltonismo: usaDaltonismo(context)),
                 child: const SizedBox.expand(),
               ),
             ),
@@ -64,8 +64,9 @@ class GraficaAnimo extends StatelessWidget {
 }
 
 class _Barras extends CustomPainter {
-  _Barras(this.valores);
+  _Barras(this.valores, {this.daltonismo = false});
   final List<double?> valores;
+  final bool daltonismo;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -81,7 +82,7 @@ class _Barras extends CustomPainter {
       final v = valores[i];
       if (v == null) continue;
       final alto = size.height * 0.96 - alturaDe(v, size.height);
-      final color = caritas[v.round().clamp(1, 5)]!.$3;
+      final color = colorCarita(v.round().clamp(1, 5), daltonismo: daltonismo);
       final rect = RRect.fromRectAndRadius(
         Rect.fromLTWH(i * ancho + ancho * 0.2, size.height * 0.96 - alto, ancho * 0.6, alto),
         const Radius.circular(4),
@@ -91,5 +92,5 @@ class _Barras extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Barras old) => old.valores != valores;
+  bool shouldRepaint(_Barras old) => old.valores != valores || old.daltonismo != daltonismo;
 }
