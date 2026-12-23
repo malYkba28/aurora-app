@@ -461,3 +461,14 @@ class Soporte(Base):
                                         default="abierto")
     respondido_en: Mapped[datetime | None] = mapped_column(DateTime)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class IntentoLogin(Base):
+    """Intentos de inicio de sesión para limitar los fallidos. database/09_intentos_login.sql"""
+    __tablename__ = "intentos_login"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    cuenta: Mapped[str] = mapped_column(String(64))
+    ip: Mapped[str] = mapped_column(String(64))
+    exito: Mapped[bool] = mapped_column(Boolean, default=False)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

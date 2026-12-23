@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     anticipacion_minima_horas: int = 2  # no se agenda con menos tiempo
     dias_agenda: int = 30  # hasta cuántos días adelante se puede agendar
     horas_cancelacion_con_reembolso: int = 1  # RF44
+    # Seguridad del inicio de sesión: intentos fallidos permitidos en la ventana de minutos.
+    max_intentos_por_cuenta: int = 5
+    max_intentos_por_ip: int = 20
+    minutos_bloqueo_login: int = 15
 
 
 @lru_cache
