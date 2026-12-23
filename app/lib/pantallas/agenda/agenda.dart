@@ -245,6 +245,37 @@ class _MisCitasVistaState extends State<MisCitasVista> {
     }
   }
 
+  /// RF49: si un psicólogo lo rechazó, se le sugieren otros (primero de la misma especialidad).
+  Future<void> _sugerencias(Map<String, dynamic> c) async {
+    List<Map<String, dynamic>> lista;
+    try {
+      lista = (await _s.api.get('/psicologos/${c['psicologo_id']}/sugerencias') as List).cast<Map<String, dynamic>>();
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Otros psicólogos para ti', style: Theme.of(ctx).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            if (lista.isEmpty)
+              const Text('Por ahora no hay otros psicólogos disponibles. Busca en "Buscar psicólogo" más adelante.')
+            else
+              for (final p in lista) TarjetaPsicologo(datos: p),
+          ],
+        ),
+      ),
+    );
+    await _cargar();
+  }
+
   Future<void> _cancelar(Map<String, dynamic> c) async {
     final si = await showDialog<bool>(
       context: context,
@@ -357,6 +388,11 @@ class _MisCitasVistaState extends State<MisCitasVista> {
                 acciones: [
                   if (c['estado'] == 'completada' && c['calificada'] != true)
                     FilledButton.tonal(onPressed: () => _calificar(c), child: const Text('Calificar')),
+                  if (c['motivo_rechazo'] != null)
+                    FilledButton.tonal(
+                      onPressed: () => _sugerencias(c),
+                      child: const Text('Ver otros psicólogos'),
+                    ),
                 ],
               ),
           ],

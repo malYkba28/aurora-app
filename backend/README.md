@@ -48,6 +48,8 @@
 | `PUT .../{id}/permiso-rayito`, `GET .../{id}/rayito` | El paciente permite que su psicólogo lea sus chats con Rayito (RF10) |
 | `GET /notificaciones`, `POST /notificaciones/leer` | Avisos dentro de la app (citas, mensajes, aprobación) |
 | `GET /admin/reportes-rayito`, `GET /admin/mensajes-marcados` | Solo admin: revisar respuestas reportadas y mensajes marcados |
+| `GET /psicologos/{id}/sugerencias` | Otros psicólogos para quien fue rechazado (RF49) |
+| `GET /admin/rechazos` | Solo admin: psicólogos que rechazan de más (RF49) |
 | `GET /eventos/actual` | Evento de temporada activo (accesorio exclusivo en la tienda mientras dura) |
 | `GET /ayuda/preguntas`, `GET/POST /soporte` | Preguntas frecuentes y mensajes a soporte (RF47) |
 | `GET /admin/soporte`, `POST /admin/soporte/{id}/respuesta` | Solo admin: responder mensajes de soporte |

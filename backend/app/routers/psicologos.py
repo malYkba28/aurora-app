@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..agenda import a_local, horarios_libres
 from ..config import get_settings
 from ..db import get_db
-from ..models import Calificacion, Cita, DiaBloqueado, Disponibilidad, Psicologo, Usuario
+from ..models import Calificacion, Cita, DiaBloqueado, Disponibilidad, Psicologo, RelacionPaciente, Usuario
 from ..security import ahora_utc
 from .auth import calcular_edad, usuario_actual
 
@@ -285,6 +285,23 @@ def directorio(
     else:
         tarjetas.sort(key=lambda t: (-(t.calificacion or 0), -t.num_calificaciones, t.nombre))
     return tarjetas
+
+
+@router.get("/{psicologo_id}/sugerencias", response_model=list[TarjetaPsicologo])
+def sugerencias(psicologo_id: int, usuario: Usuario = Depends(usuario_actual),
+                db: Session = Depends(get_db)) -> list[TarjetaPsicologo]:
+    """RF49: otros psicólogos para quien fue rechazado. Primero los de la misma especialidad,
+    sin incluir a ninguno que ya lo haya rechazado. Máximo 3."""
+    p = db.get(Psicologo, psicologo_id)
+    if p is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Psicólogo no encontrado")
+    rechazaron = set(db.scalars(select(RelacionPaciente.psicologo_id).where(
+        RelacionPaciente.usuario_id == usuario.id, RelacionPaciente.estado == "rechazada")).all())
+    todos = directorio(usuario=usuario, db=db, especialidad=None, modalidad=None, precio_max=None, municipio=None,
+                       orden="calificacion")
+    otros = [t for t in todos if t.id != psicologo_id and t.id not in rechazaron]
+    otros.sort(key=lambda t: t.especialidad != p.especialidad)  # estable: conserva el orden por calificación
+    return otros[:3]
 
 
 class Resena(BaseModel):

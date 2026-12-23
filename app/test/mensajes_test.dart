@@ -140,12 +140,16 @@ void main() {
     await esperar(t);
     await t.tap(find.text('Administración'));
     await esperar(t);
+    await t.ensureVisible(find.widgetWithText(Tab, 'Rayito'));
+    await t.pump();
     await t.tap(find.widgetWithText(Tab, 'Rayito'));
     await esperar(t);
     expect(find.text('Respuesta rara'), findsOneWidget);
     await t.tap(find.text('Marcar como revisado'));
     await esperar(t);
     expect(find.text('No hay respuestas de Rayito reportadas.'), findsOneWidget);
+    await t.ensureVisible(find.widgetWithText(Tab, 'Mensajes'));
+    await t.pump();
     await t.tap(find.widgetWithText(Tab, 'Mensajes'));
     await esperar(t);
     expect(find.text('pago fuera de la app · lo escribió el psicologo'), findsOneWidget);

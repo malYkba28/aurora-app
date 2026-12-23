@@ -100,6 +100,34 @@ void main() {
     expect(find.text('Esperando respuesta'), findsOneWidget);
   });
 
+  testWidgets('admin: ve psicólogos que rechazan de más (RF49)', (t) async {
+    rol = 'admin';
+    srv.on('GET /admin/psicologos', (_) => []);
+    srv.on('GET /admin/reportes-rayito', (_) => []);
+    srv.on('GET /admin/mensajes-marcados', (_) => []);
+    srv.on('GET /admin/soporte', (_) => []);
+    srv.on('GET /admin/rechazos', (_) => [
+      {
+        'psicologo_id': 7,
+        'nombre': 'Laura Ríos',
+        'correo': 'laura@x.mx',
+        'pacientes_nuevos': 8,
+        'rechazados': 6,
+        'razones': {'agenda_llena': 5, 'otra': 1},
+      },
+    ]);
+    await abrirPerfil(t);
+    await t.tap(find.text('Administración'));
+    await esperar(t);
+    await t.ensureVisible(find.widgetWithText(Tab, 'Rechazos'));
+    await t.pump();
+    await t.tap(find.widgetWithText(Tab, 'Rechazos'));
+    await esperar(t);
+    expect(find.text('Laura Ríos'), findsOneWidget);
+    expect(find.textContaining('Rechazó a 6 de 8 pacientes nuevos'), findsOneWidget);
+    expect(find.textContaining('Otra razón: 1'), findsOneWidget);
+  });
+
   testWidgets('admin: responde un mensaje de soporte', (t) async {
     rol = 'admin';
     srv.on('GET /admin/psicologos', (_) => []);
@@ -127,6 +155,8 @@ void main() {
     await abrirPerfil(t);
     await t.tap(find.text('Administración'));
     await esperar(t);
+    await t.ensureVisible(find.widgetWithText(Tab, 'Soporte'));
+    await t.pump();
     await t.tap(find.widgetWithText(Tab, 'Soporte'));
     await esperar(t);
     expect(find.text('Ana · ana@x.mx'), findsOneWidget);
