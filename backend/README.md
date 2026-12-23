@@ -48,6 +48,8 @@
 | `PUT .../{id}/permiso-rayito`, `GET .../{id}/rayito` | El paciente permite que su psicólogo lea sus chats con Rayito (RF10) |
 | `GET /notificaciones`, `POST /notificaciones/leer` | Avisos dentro de la app (citas, mensajes, aprobación) |
 | `GET /admin/reportes-rayito`, `GET /admin/mensajes-marcados` | Solo admin: revisar respuestas reportadas y mensajes marcados |
+| `GET /ayuda/preguntas`, `GET/POST /soporte` | Preguntas frecuentes y mensajes a soporte (RF47) |
+| `GET /admin/soporte`, `POST /admin/soporte/{id}/respuesta` | Solo admin: responder mensajes de soporte |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |

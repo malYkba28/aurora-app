@@ -9,6 +9,7 @@ import '../widgets/caritas.dart';
 import '../widgets/comunes.dart';
 import '../widgets/grafica_animo.dart';
 import 'avatar.dart';
+import 'ayuda/soporte.dart';
 import 'contactos.dart';
 import 'psicologo/admin.dart';
 import 'psicologo/panel.dart';
@@ -174,6 +175,14 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const ContactosPantalla())),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.help_outline),
+                  title: const Text('Ayuda y soporte'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const AyudaPantalla())),
                 ),
               ]),
             ),
