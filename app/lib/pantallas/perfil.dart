@@ -8,6 +8,7 @@ import '../util/fechas.dart';
 import '../widgets/caritas.dart';
 import '../widgets/comunes.dart';
 import '../widgets/grafica_animo.dart';
+import 'ajustes.dart';
 import 'avatar.dart';
 import 'ayuda/soporte.dart';
 import 'contactos.dart';
@@ -175,6 +176,14 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const ContactosPantalla())),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.tune),
+                  title: const Text('Ajustes y accesibilidad'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const AjustesPantalla())),
                 ),
                 const Divider(height: 1),
                 ListTile(

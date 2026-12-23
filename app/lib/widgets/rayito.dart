@@ -19,9 +19,15 @@ class _RayitoState extends State<Rayito> with SingleTickerProviderStateMixin {
       AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.animado) _c.repeat(reverse: true); // "respira" suavemente
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // "Respira" suavemente, salvo que el usuario pida menos movimiento (Ajustes o el sistema).
+    if (widget.animado && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = 0;
+    }
   }
 
   @override

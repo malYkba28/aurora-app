@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'api/almacen_tokens.dart';
 import 'api/api.dart';
 import 'config.dart';
+import 'estado/ajustes.dart';
 import 'estado/sesion.dart';
 import 'pantallas/avatar.dart';
 import 'pantallas/bienvenida.dart';
@@ -32,12 +33,14 @@ class AuroraApp extends StatelessWidget {
     this.ubicador = const Ubicador(),
     this.recordatorios,
     this.voz,
+    this.ajustes,
   });
   final Sesion sesion;
   final Lanzador lanzador;
   final Ubicador ubicador;
   final Recordatorios? recordatorios;
   final Voz? voz;
+  final Ajustes? ajustes;
 
   @override
   Widget build(BuildContext context) {
@@ -48,12 +51,26 @@ class AuroraApp extends StatelessWidget {
         Provider.value(value: ubicador),
         Provider<Recordatorios>(create: (_) => recordatorios ?? RecordatoriosLocales()),
         Provider<Voz>(create: (_) => voz ?? VozDelCelular(sesion.api.almacen)),
+        ChangeNotifierProvider<Ajustes>(create: (_) => (ajustes ?? Ajustes(sesion.api.almacen))..cargar()),
       ],
-      child: MaterialApp(
-        title: 'Aurora',
-        debugShowCheckedModeBanner: false,
-        theme: temaAurora(),
-        home: const Raiz(),
+      child: Consumer<Ajustes>(
+        builder: (_, a, _) => MaterialApp(
+          title: 'Aurora',
+          debugShowCheckedModeBanner: false,
+          theme: temaAurora(altoContraste: a.altoContraste),
+          // Tamaño de letra y menos movimiento (RNF08), encima de lo que ya pida el sistema.
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: TextScaler.linear(mq.textScaler.scale(1) * a.escalaTexto),
+                disableAnimations: mq.disableAnimations || a.menosMovimiento,
+              ),
+              child: child!,
+            );
+          },
+          home: const Raiz(),
+        ),
       ),
     );
   }
