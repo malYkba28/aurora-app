@@ -16,6 +16,7 @@ import 'tema.dart';
 import 'widgets/lanzador.dart';
 import 'widgets/ubicador.dart';
 import 'servicios/recordatorios.dart';
+import 'servicios/voz.dart';
 import 'widgets/rayito.dart';
 
 void main() {
@@ -30,11 +31,13 @@ class AuroraApp extends StatelessWidget {
     this.lanzador = const Lanzador(),
     this.ubicador = const Ubicador(),
     this.recordatorios,
+    this.voz,
   });
   final Sesion sesion;
   final Lanzador lanzador;
   final Ubicador ubicador;
   final Recordatorios? recordatorios;
+  final Voz? voz;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +47,7 @@ class AuroraApp extends StatelessWidget {
         Provider.value(value: lanzador),
         Provider.value(value: ubicador),
         Provider<Recordatorios>(create: (_) => recordatorios ?? RecordatoriosLocales()),
+        Provider<Voz>(create: (_) => voz ?? VozDelCelular(sesion.api.almacen)),
       ],
       child: MaterialApp(
         title: 'Aurora',

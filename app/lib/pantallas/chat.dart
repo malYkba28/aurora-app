@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../api/api.dart';
 import '../config.dart';
 import '../estado/sesion.dart';
+import '../servicios/voz.dart';
 import '../tema.dart';
 import '../util/fechas.dart';
 import '../widgets/boton_emergencia.dart';
@@ -16,14 +17,22 @@ import 'mensajes/chats_psicologo.dart';
 
 /// Un elemento de la conversación: mensaje o tarjeta de ayuda.
 class _Item {
-  _Item.mensaje(this.emisor, this.texto, this.fecha, {this.enviando = false, this.id}) : acciones = null;
-  _Item.ayuda(this.acciones) : id = null, emisor = 'ayuda', texto = '', fecha = null, enviando = false;
+  _Item.mensaje(this.emisor, this.texto, this.fecha, {this.enviando = false, this.id, this.tranquilo = false})
+    : acciones = null;
+  _Item.ayuda(this.acciones)
+    : id = null,
+      emisor = 'ayuda',
+      texto = '',
+      fecha = null,
+      enviando = false,
+      tranquilo = false;
 
   final int? id; // id del mensaje en el backend
   final String emisor; // usuario | rayito | ayuda
   final String texto;
   final DateTime? fecha;
   final Map<String, dynamic>? acciones;
+  final bool tranquilo; // Rayito detectó que el usuario está mal: habla más calmado (RF52)
   bool enviando;
   bool fallo = false;
 }
@@ -46,17 +55,26 @@ class _ChatPantallaState extends State<ChatPantalla> {
   bool _enviando = false;
   int? _restantes;
   String? _error;
+  late final Voz _voz;
+  bool _leerVoz = false;
+  bool _dictando = false;
 
   Sesion get _s => context.read<Sesion>();
 
   @override
   void initState() {
     super.initState();
+    _voz = context.read<Voz>();
+    _voz.leerEnVozAlta().then((si) {
+      if (mounted) setState(() => _leerVoz = si);
+    });
     _cargar();
   }
 
   @override
   void dispose() {
+    _voz.callar();
+    if (_dictando) _voz.dejarDeDictar();
     _entrada.dispose();
     _foco.dispose();
     _scroll.dispose();
@@ -109,9 +127,48 @@ class _ChatPantallaState extends State<ChatPantalla> {
     }
   }
 
+  Future<void> _cambiarVoz() async {
+    final si = !_leerVoz;
+    setState(() => _leerVoz = si);
+    if (!si) await _voz.callar();
+    await _voz.guardarLeerEnVozAlta(si);
+  }
+
+  Future<void> _dictar() async {
+    if (_dictando) {
+      await _voz.dejarDeDictar();
+      if (mounted) setState(() => _dictando = false);
+      return;
+    }
+    final previo = _entrada.text.trim();
+    final ok = await _voz.dictar(
+      alOir: (t) {
+        if (!mounted) return;
+        final nuevo = previo.isEmpty ? t : '$previo $t';
+        _entrada.value = TextEditingValue(
+          text: nuevo,
+          selection: TextSelection.collapsed(offset: nuevo.length),
+        );
+      },
+      alTerminar: () {
+        if (mounted) setState(() => _dictando = false);
+      },
+    );
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _dictando = true);
+    } else {
+      avisar(context, 'No se pudo usar el micrófono. Revisa el permiso en los ajustes del celular.');
+    }
+  }
+
   Future<void> _enviar() async {
     final texto = _entrada.text.trim();
     if (texto.isEmpty || _enviando) return;
+    if (_dictando) {
+      _dictando = false;
+      _voz.dejarDeDictar();
+    }
     final item = _Item.mensaje('usuario', texto, DateTime.now(), enviando: true);
     setState(() {
       _enviando = true;
@@ -129,6 +186,12 @@ class _ChatPantallaState extends State<ChatPantalla> {
           await _s.api.post('/chat/conversaciones/$_conversacion/mensajes', {'texto': texto}) as Map<String, dynamic>;
       final resp = r['respuesta'] as Map<String, dynamic>;
       final acciones = (r['acciones'] as Map).cast<String, dynamic>();
+      final tranquilo = [
+        'mostrar_linea_crisis',
+        'mostrar_boton_emergencia',
+        'sugerir_cita',
+        'preguntar_aviso_psicologo',
+      ].any((k) => acciones[k] == true);
       setState(() {
         item.enviando = false;
         _restantes = r['mensajes_restantes_hoy'] as int?;
@@ -138,6 +201,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
             resp['texto'] as String,
             fechaLocal(resp['creado_en'] as String),
             id: resp['id'] as int,
+            tranquilo: tranquilo,
           ),
         );
         if (acciones['mostrar_linea_crisis'] == true || acciones['mostrar_boton_emergencia'] == true) {
@@ -145,6 +209,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
         }
       });
       _bajar();
+      if (_leerVoz) _voz.hablar(resp['texto'] as String, tranquilo: tranquilo);
       if (acciones['preguntar_aviso_psicologo'] == true) {
         await _preguntarAviso((r['mensaje_usuario'] as Map)['id'] as int);
       }
@@ -268,7 +333,7 @@ class _ChatPantallaState extends State<ChatPantalla> {
         Material(
           color: ColoresAurora.crema,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
               children: [
                 const Rayito(tamano: 36, animado: false),
@@ -281,8 +346,9 @@ class _ChatPantallaState extends State<ChatPantalla> {
                       Text('Rayito', style: Theme.of(context).textTheme.titleMedium),
                       if (_restantes != null)
                         Text(
-                          '$_restantes mensajes hoy',
+                          'Quedan $_restantes',
                           key: const Key('chat_restantes'),
+                          semanticsLabel: 'Te quedan $_restantes mensajes hoy',
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -290,20 +356,38 @@ class _ChatPantallaState extends State<ChatPantalla> {
                   ),
                 ),
                 IconButton(
+                  key: const Key('chat_voz'),
+                  visualDensity: VisualDensity.compact,
+                  tooltip: _leerVoz ? 'Rayito habla en voz alta' : 'Rayito solo escribe',
+                  onPressed: _cambiarVoz,
+                  icon: Icon(_leerVoz ? Icons.volume_up_outlined : Icons.volume_off_outlined),
+                ),
+                IconButton(
                   tooltip: 'Chat con tu psicólogo',
+                  visualDensity: VisualDensity.compact,
                   onPressed: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const ChatsPsicologoPantalla())),
                   icon: const Icon(Icons.forum_outlined),
                 ),
-                IconButton(
-                  tooltip: 'Conversaciones anteriores',
-                  onPressed: _enviando ? null : _historial,
-                  icon: const Icon(Icons.history),
-                ),
-                IconButton(
-                  tooltip: 'Nueva conversación',
-                  onPressed: _enviando ? null : _nuevaConversacion,
-                  icon: const Icon(Icons.add_comment_outlined),
+                PopupMenuButton<String>(
+                  key: const Key('chat_mas'),
+                  tooltip: 'Más opciones',
+                  style: IconButton.styleFrom(visualDensity: VisualDensity.compact),
+                  enabled: !_enviando,
+                  onSelected: (v) => v == 'historial' ? _historial() : _nuevaConversacion(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'nueva',
+                      child: ListTile(
+                        leading: Icon(Icons.add_comment_outlined),
+                        title: Text('Nueva conversación'),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'historial',
+                      child: ListTile(leading: Icon(Icons.history), title: Text('Conversaciones anteriores')),
+                    ),
+                  ],
                 ),
                 const BotonEmergencia(compacto: true),
               ],
@@ -390,7 +474,12 @@ class _ChatPantallaState extends State<ChatPantalla> {
       itemBuilder: (_, i) {
         final it = _items[i];
         if (it.emisor == 'ayuda') return _TarjetaAyuda(acciones: it.acciones!);
-        return _Burbuja(item: it, alReportar: it.emisor == 'rayito' && it.id != null ? () => _reportar(it) : null);
+        final deRayito = it.emisor == 'rayito';
+        return _Burbuja(
+          item: it,
+          alReportar: deRayito && it.id != null ? () => _reportar(it) : null,
+          alEscuchar: deRayito ? () => _voz.hablar(it.texto, tranquilo: it.tranquilo) : null,
+        );
       },
     );
   }
@@ -420,6 +509,13 @@ class _ChatPantallaState extends State<ChatPantalla> {
                 ),
               ),
             ),
+            IconButton(
+              key: const Key('chat_dictar'),
+              tooltip: _dictando ? 'Dejar de dictar' : 'Dictar por voz',
+              onPressed: _enviando ? null : _dictar,
+              color: _dictando ? ColoresAurora.emergencia : null,
+              icon: Icon(_dictando ? Icons.stop_circle_outlined : Icons.mic_none),
+            ),
             IconButton.filled(
               key: const Key('chat_enviar'),
               tooltip: 'Enviar',
@@ -434,9 +530,10 @@ class _ChatPantallaState extends State<ChatPantalla> {
 }
 
 class _Burbuja extends StatelessWidget {
-  const _Burbuja({required this.item, this.alReportar});
+  const _Burbuja({required this.item, this.alReportar, this.alEscuchar});
   final _Item item;
   final VoidCallback? alReportar;
+  final VoidCallback? alEscuchar;
 
   @override
   Widget build(BuildContext context) {
@@ -466,6 +563,20 @@ class _Burbuja extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (alEscuchar != null)
+                  InkWell(
+                    onTap: alEscuchar,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Icon(
+                        Icons.volume_up_outlined,
+                        size: 14,
+                        color: ColoresAurora.noche.withValues(alpha: 0.5),
+                        semanticLabel: 'Escuchar respuesta',
+                      ),
+                    ),
+                  ),
                 if (alReportar != null)
                   InkWell(
                     onTap: alReportar,

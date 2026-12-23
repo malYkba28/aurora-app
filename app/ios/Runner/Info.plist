@@ -4,6 +4,10 @@
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Aurora usa tu ubicación solo cuando presionas el botón de emergencia, para que puedan encontrarte.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Aurora usa el micrófono solo cuando tocas el botón de dictar, para escribir tu mensaje con la voz.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Aurora convierte tu voz en texto para que puedas dictarle tus mensajes a Rayito.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

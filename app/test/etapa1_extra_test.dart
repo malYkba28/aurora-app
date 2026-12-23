@@ -103,7 +103,9 @@ void main() {
     await t.tap(find.text('Chat'));
     await esperar(t);
     expect(find.text('Mensaje de hoy'), findsOneWidget);
-    await t.tap(find.byTooltip('Conversaciones anteriores'));
+    await t.tap(find.byTooltip('Más opciones'));
+    await esperar(t);
+    await t.tap(find.text('Conversaciones anteriores'));
     await esperar(t);
     await t.tap(find.text('Conversación del jue 10 dic'));
     await esperar(t);
