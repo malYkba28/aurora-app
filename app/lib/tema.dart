@@ -10,23 +10,29 @@ class ColoresAurora {
   static const emergencia = Color(0xFFE5484D); // SOLO para el botón de emergencia
 }
 
-ThemeData temaAurora() {
+/// Con [altoContraste] el texto es casi negro, el color principal más oscuro y las tarjetas
+/// y campos llevan borde marcado (RNF08).
+ThemeData temaAurora({bool altoContraste = false}) {
+  final texto = altoContraste ? const Color(0xFF12142A) : ColoresAurora.noche;
   final esquema = ColorScheme.fromSeed(
     seedColor: ColoresAurora.durazno,
-    primary: const Color(0xFFC8693A),
+    primary: altoContraste ? const Color(0xFF8A3A12) : const Color(0xFFC8693A),
     secondary: ColoresAurora.lavanda,
     tertiary: ColoresAurora.sol,
     surface: ColoresAurora.crema,
-    onSurface: ColoresAurora.noche,
+    onSurface: texto,
+    onSurfaceVariant: altoContraste ? texto : null,
+    outline: altoContraste ? texto : null,
     error: const Color(0xFFB3261E),
   );
+  final borde = altoContraste ? BorderSide(color: texto, width: 1.5) : BorderSide.none;
   final redondo = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
   return ThemeData(
     colorScheme: esquema,
     scaffoldBackgroundColor: ColoresAurora.crema,
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: ColoresAurora.crema,
-      foregroundColor: ColoresAurora.noche,
+      foregroundColor: texto,
       elevation: 0,
       centerTitle: true,
     ),
@@ -44,7 +50,14 @@ ThemeData temaAurora() {
       filled: true,
       fillColor: Colors.white,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: altoContraste
+          ? OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: borde)
+          : null,
     ),
-    cardTheme: CardThemeData(shape: redondo, elevation: 0, color: Colors.white),
+    cardTheme: CardThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: borde),
+      elevation: 0,
+      color: Colors.white,
+    ),
   );
 }

@@ -336,14 +336,22 @@ class _ChatPantallaState extends State<ChatPantalla> {
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
             child: Row(
               children: [
-                const Rayito(tamano: 36, animado: false),
-                const SizedBox(width: 8),
+                // Con letra grande se oculta la carita para que quepan los botones.
+                if (MediaQuery.textScalerOf(context).scale(10) <= 11.2) ...[
+                  const Rayito(tamano: 36, animado: false),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Rayito', style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        'Rayito',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                       if (_restantes != null)
                         Text(
                           'Quedan $_restantes',
