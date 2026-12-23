@@ -234,7 +234,8 @@ void main() {
     await abrir(t);
     await t.tap(find.text('Perfil'));
     await esperar(t);
-    await t.ensureVisible(find.byKey(const Key('borrar_cuenta')));
+    await t.drag(find.text('Mi ánimo'), const Offset(0, -1500)); // baja hasta el final del perfil
+    await esperar(t);
     await t.tap(find.byKey(const Key('borrar_cuenta')));
     await esperar(t);
     await t.enterText(find.byKey(const Key('borrar_contrasena')), 'segura123');
