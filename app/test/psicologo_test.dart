@@ -27,10 +27,12 @@ void main() {
   late ServidorFalso srv;
   late Sesion sesion;
   late List<(String, Object?)> enviados;
+  late RecordatoriosFalsos rec;
   var rol = 'usuario';
   Object? perfil;
 
   setUp(() {
+    rec = RecordatoriosFalsos(disponible: false);
     srv = ServidorFalso();
     enviados = [];
     rol = 'usuario';
@@ -57,7 +59,7 @@ void main() {
         sesion: sesion,
         lanzador: LanzadorFalso(),
         ubicador: const UbicadorFalso(),
-        recordatorios: RecordatoriosFalsos(disponible: false),
+        recordatorios: rec,
       ),
     );
     await esperar(t);
@@ -179,6 +181,7 @@ void main() {
     await esperar(t);
     await esperar(t);
     expect(find.textContaining('Riesgo muy alto · Botón de emergencia'), findsOneWidget);
+    expect(rec.citas['psicologo'], [3]); // aviso antes de la cita (RF13)
   });
 
   testWidgets('admin: aprueba y rechaza con motivo', (t) async {

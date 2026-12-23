@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../estado/sesion.dart';
+import '../../servicios/recordatorios.dart';
 import '../../util/fechas.dart';
 import '../../widgets/boton_emergencia.dart';
 import '../../widgets/comunes.dart';
@@ -80,6 +81,7 @@ class _PerfilPsicologoPantallaState extends State<PerfilPsicologoPantalla> {
         await _s.api.post('/citas', {'psicologo_id': widget.id, 'inicio': h['inicio'], 'modalidad': _modalidad});
       }
       if (!mounted) return;
+      context.read<Recordatorios>().pedirPermiso().ignore(); // para avisarle antes de la cita
       avisar(context, _reprogramando
             ? 'Listo, cambiamos tu cita.'
             : '¡Cita agendada! La verás en "Mis citas". El pago en la app llegará pronto.');
