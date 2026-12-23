@@ -164,7 +164,7 @@ class _PerfilPantallaState extends State<PerfilPantalla> {
                     title: const Text('Administración'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => const AdminPsicologosPantalla())),
+                        .push(MaterialPageRoute(builder: (_) => const AdminPantalla())),
                   ),
                   const Divider(height: 1),
                 ],

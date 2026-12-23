@@ -7,7 +7,8 @@ import '../agenda/agenda.dart' show modalidades, precio;
 
 /// Administración (RF40): aprobar o rechazar psicólogos después de revisar su cédula.
 class AdminPsicologosPantalla extends StatefulWidget {
-  const AdminPsicologosPantalla({super.key});
+  const AdminPsicologosPantalla({super.key, this.embebida = false});
+  final bool embebida;
 
   @override
   State<AdminPsicologosPantalla> createState() => _AdminPsicologosPantallaState();
@@ -66,47 +67,179 @@ class _AdminPsicologosPantallaState extends State<AdminPsicologosPantalla> {
   @override
   Widget build(BuildContext context) {
     final lista = _lista;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Aprobar psicólogos')),
-      body: lista == null
-          ? const Center(child: CircularProgressIndicator())
-          : lista.isEmpty
-          ? const Center(child: Text('No hay solicitudes pendientes.'))
-          : ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                const Text('Revisa cada cédula en el Registro Nacional de Profesionistas antes de aprobar.'),
-                for (final p in lista)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(p['nombre'] as String, style: Theme.of(context).textTheme.titleMedium),
-                          SelectableText('Cédula: ${p['cedula']}'),
-                          Text(
-                            '${p['especialidad']} · ${precio(p['precio_mxn'] as num)} · ${modalidades[p['modalidad']]}',
-                          ),
-                          if (p['direccion_consultorio'] != null) Text('Consultorio: ${p['direccion_consultorio']}'),
-                          Text(
-                            [p['correo'], p['telefono']].whereType<String>().join(' · '),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          Wrap(
-                            alignment: WrapAlignment.end,
-                            spacing: 4,
-                            children: [
-                              TextButton(onPressed: () => _decidir(p, false), child: const Text('Rechazar')),
-                              FilledButton.tonal(onPressed: () => _decidir(p, true), child: const Text('Aprobar')),
-                            ],
-                          ),
-                        ],
-                      ),
+    final Widget cuerpo = lista == null
+        ? const Center(child: CircularProgressIndicator())
+        : lista.isEmpty
+        ? const Center(child: Text('No hay solicitudes pendientes.'))
+        : ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              const Text('Revisa cada cédula en el Registro Nacional de Profesionistas antes de aprobar.'),
+              for (final p in lista)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p['nombre'] as String, style: Theme.of(context).textTheme.titleMedium),
+                        SelectableText('Cédula: ${p['cedula']}'),
+                        Text(
+                          '${p['especialidad']} · ${precio(p['precio_mxn'] as num)} · ${modalidades[p['modalidad']]}',
+                        ),
+                        if (p['direccion_consultorio'] != null) Text('Consultorio: ${p['direccion_consultorio']}'),
+                        Text(
+                          [p['correo'], p['telefono']].whereType<String>().join(' · '),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 4,
+                          children: [
+                            TextButton(onPressed: () => _decidir(p, false), child: const Text('Rechazar')),
+                            FilledButton.tonal(onPressed: () => _decidir(p, true), child: const Text('Aprobar')),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                ),
+            ],
+          );
+    if (widget.embebida) return cuerpo;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Aprobar psicólogos')),
+      body: cuerpo,
+    );
+  }
+}
+
+/// Administración (RF40): psicólogos por aprobar, respuestas de Rayito reportadas (RF38)
+/// y mensajes del chat psicólogo-paciente que la revisión automática marcó (RF29).
+class AdminPantalla extends StatelessWidget {
+  const AdminPantalla({super.key});
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('Administración'),
+        bottom: const TabBar(
+          labelPadding: EdgeInsets.symmetric(horizontal: 2),
+          tabs: [
+            Tab(text: 'Psicólogos'),
+            Tab(text: 'Rayito'),
+            Tab(text: 'Mensajes'),
+          ],
+        ),
+      ),
+      body: const TabBarView(
+        children: [
+          AdminPsicologosPantalla(embebida: true),
+          _ListaRevision(
+            ruta: '/admin/reportes-rayito',
+            vacio: 'No hay respuestas de Rayito reportadas.',
+            ayuda: 'Respuestas que los usuarios marcaron. Solo ves lo que dijo Rayito, no lo que escribió el usuario.',
+          ),
+          _ListaRevision(
+            ruta: '/admin/mensajes-marcados',
+            vacio: 'No hay mensajes marcados.',
+            ayuda: 'Solo ves los mensajes que la revisión automática marcó; el resto del chat es privado.',
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+const motivosReporte = {
+  'no_ayudo': 'No le ayudó',
+  'incorrecta': 'Dijo algo incorrecto',
+  'riesgosa': 'Lo hizo sentir mal o en riesgo',
+  'otra': 'Otra razón',
+};
+
+class _ListaRevision extends StatefulWidget {
+  const _ListaRevision({required this.ruta, required this.vacio, required this.ayuda});
+  final String ruta;
+  final String vacio;
+  final String ayuda;
+
+  @override
+  State<_ListaRevision> createState() => _ListaRevisionState();
+}
+
+class _ListaRevisionState extends State<_ListaRevision> {
+  List<Map<String, dynamic>>? _lista;
+  Sesion get _s => context.read<Sesion>();
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    try {
+      final l = await _s.api.get(widget.ruta) as List;
+      if (mounted) setState(() => _lista = l.cast<Map<String, dynamic>>());
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  Future<void> _revisado(Map<String, dynamic> x) async {
+    try {
+      await _s.api.post('${widget.ruta}/${x['id']}/revisado');
+      await _cargar();
+    } catch (e) {
+      if (mounted) mostrarError(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = _lista;
+    if (l == null) return const Center(child: CircularProgressIndicator());
+    return RefreshIndicator(
+      onRefresh: _cargar,
+      child: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Text(widget.ayuda),
+          if (l.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(widget.vacio, textAlign: TextAlign.center),
             ),
+          for (final x in l)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      x.containsKey('respuesta_rayito')
+                          ? '${motivosReporte[x['motivo']] ?? x['motivo']}${x['nivel_riesgo'] != null ? ' · riesgo ${x['nivel_riesgo']}' : ''}'
+                          : '${x['motivo']} · lo escribió el ${x['emisor']}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 4),
+                    SelectableText((x['respuesta_rayito'] ?? x['texto']) as String),
+                    if (x['comentario'] != null)
+                      Text('Comentario: ${x['comentario']}', style: Theme.of(context).textTheme.bodySmall),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(onPressed: () => _revisado(x), child: const Text('Marcar como revisado')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

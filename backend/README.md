@@ -44,6 +44,10 @@
 | `GET /logros`, `GET /soles/movimientos` | Logros y movimientos de Soles |
 | `GET /tienda`, `POST /tienda/{codigo}/comprar`, `PUT /tienda/equipar` | Accesorios del avatar con Soles |
 | `GET/POST /gratitud`, `DELETE /gratitud/{id}` | Frasco de gratitud (cifrado) |
+| `GET /chats-psicologo`, `PUT .../{id}/aceptar`, `GET/POST .../{id}/mensajes` | Chat psicólogo-paciente: se abre si los dos aceptan (RF29) |
+| `PUT .../{id}/permiso-rayito`, `GET .../{id}/rayito` | El paciente permite que su psicólogo lea sus chats con Rayito (RF10) |
+| `GET /notificaciones`, `POST /notificaciones/leer` | Avisos dentro de la app (citas, mensajes, aprobación) |
+| `GET /admin/reportes-rayito`, `GET /admin/mensajes-marcados` | Solo admin: revisar respuestas reportadas y mensajes marcados |
 | `GET /cuestionarios/inicial` | Preguntas del PHQ-9/ASQ y del GAD-7 (503 hasta cargar los textos oficiales) |
 | `POST /cuestionarios/{codigo}/respuestas` | Contestar un cuestionario; responde qué sigue (continuar, preguntas complementarias o emergencia) |
 | `GET /cuestionarios/complementarias` | Las 7 preguntas complementarias de seguridad |

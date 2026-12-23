@@ -9,6 +9,7 @@ import '../../widgets/caritas.dart';
 import '../../widgets/comunes.dart';
 import '../agenda/agenda.dart' show modalidades, estadosCita;
 import '../agenda/perfil_psicologo.dart' show diasSemana;
+import '../mensajes/chats_psicologo.dart';
 import 'solicitud.dart';
 
 /// Entrada al modo psicólogo desde Perfil: solicitud, estado de revisión o panel.
@@ -125,7 +126,15 @@ class _ModoPsicologoPantallaState extends State<ModoPsicologoPantalla> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Panel del psicólogo'),
-          actions: [IconButton(tooltip: 'Mi perfil profesional', onPressed: _editar, icon: const Icon(Icons.edit))],
+          actions: [
+            IconButton(
+              tooltip: 'Mensajes con pacientes',
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const ChatsPsicologoPantalla())),
+              icon: const Icon(Icons.forum_outlined),
+            ),
+            IconButton(tooltip: 'Mi perfil profesional', onPressed: _editar, icon: const Icon(Icons.edit)),
+          ],
           bottom: const TabBar(
             labelPadding: EdgeInsets.symmetric(horizontal: 2), // "Pacientes" cabe en celulares chicos
             tabs: [

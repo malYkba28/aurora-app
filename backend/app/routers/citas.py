@@ -27,6 +27,7 @@ from ..models import (
     RelacionPaciente,
     Usuario,
 )
+from ..notificar import notificar
 from ..security import ahora_utc
 from .auth import usuario_actual
 from .psicologos import calcular_libres, psicologo_aprobado, zona
@@ -145,6 +146,10 @@ def agendar(datos: AgendarIn, usuario: Usuario = Depends(usuario_actual), db: Se
              fin=inicio + timedelta(minutes=p.duracion_cita_min), modalidad=datos.modalidad, estado="agendada",
              precio_mxn=p.precio_mxn, pago_estado="sin_pago", creado_en=ahora)
     db.add(c)
+    cuando = a_local(inicio, zona())
+    notificar(db, p.usuario_id, "cita", "Nueva cita",
+              f"{usuario.nombre} agendó una cita el {cuando:%d/%m} a las {cuando:%H:%M}."
+              + (" Es un paciente nuevo: revisa si puedes atenderlo." if rel.estado == "pendiente" else ""))
     db.commit()
     return _cita_out(db, c)
 
@@ -184,6 +189,10 @@ def cancelar(cita_id: int, usuario: Usuario = Depends(usuario_actual), db: Sessi
         mensaje = "Cita cancelada. Si ya la habías pagado, te devolvemos el total."  # RF44
     else:
         mensaje = "Cita cancelada. Faltaba menos de 1 hora, así que no hay reembolso."
+    cuando = a_local(c.inicio, zona())
+    otro = db.get(Psicologo, c.psicologo_id).usuario_id if papel == "paciente" else c.usuario_id
+    notificar(db, otro, "cita", "Cita cancelada",
+              f"{usuario.nombre} canceló la cita del {cuando:%d/%m} a las {cuando:%H:%M}.")
     if c.pago_estado == "pagado" and (papel == "psicologo" or c.inicio - ahora >= limite):
         c.pago_estado = "reembolsado"  # el reembolso real lo hará la pasarela de pagos
     db.commit()
@@ -347,6 +356,10 @@ def responder_paciente(relacion_id: int, datos: RespuestaPacienteIn, p: Psicolog
             c.estado, c.cancelada_por, c.cancelada_en = "cancelada", "psicologo", ahora
             if c.pago_estado == "pagado":
                 c.pago_estado = "reembolsado"
+    nombre_psi = db.get(Usuario, p.usuario_id).nombre
+    notificar(db, rel.usuario_id, "psicologo", "Tu psicólogo",
+              f"{nombre_psi} aceptó atenderte." if datos.aceptar else
+              f"{nombre_psi} no puede atenderte por ahora. Busca otro psicólogo en la Agenda.")
     db.commit()
     u = db.get(Usuario, rel.usuario_id)
     return PacienteOut(relacion_id=rel.id, nombre=u.nombre, estado=rel.estado, permiso_animo=rel.permiso_animo,
