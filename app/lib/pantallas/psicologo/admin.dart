@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../estado/sesion.dart';
 import '../../widgets/comunes.dart';
 import '../agenda/agenda.dart' show modalidades, precio;
+import '../ayuda/soporte.dart';
 
 /// Administración (RF40): aprobar o rechazar psicólogos después de revisar su cédula.
 class AdminPsicologosPantalla extends StatefulWidget {
@@ -121,7 +122,7 @@ class AdminPantalla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Administración'),
@@ -131,6 +132,7 @@ class AdminPantalla extends StatelessWidget {
             Tab(text: 'Psicólogos'),
             Tab(text: 'Rayito'),
             Tab(text: 'Mensajes'),
+            Tab(text: 'Soporte'),
           ],
         ),
       ),
@@ -147,6 +149,7 @@ class AdminPantalla extends StatelessWidget {
             vacio: 'No hay mensajes marcados.',
             ayuda: 'Solo ves los mensajes que la revisión automática marcó; el resto del chat es privado.',
           ),
+          AdminSoporte(),
         ],
       ),
     ),

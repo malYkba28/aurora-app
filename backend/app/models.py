@@ -446,3 +446,18 @@ class Notificacion(Base):
     enviada_en: Mapped[datetime | None] = mapped_column(DateTime)
     leida_en: Mapped[datetime | None] = mapped_column(DateTime)
     creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class Soporte(Base):
+    """Mensajes a soporte (RF47). database/08_soporte.sql"""
+    __tablename__ = "soporte"
+
+    id: Mapped[int] = mapped_column(IdType, primary_key=True, autoincrement=True)
+    usuario_id: Mapped[int] = mapped_column(IdType, ForeignKey("usuarios.id", ondelete="CASCADE"))
+    tema: Mapped[str] = mapped_column(Enum("cuenta", "citas", "pagos", "app", "seguridad", "otro", name="tema_soporte"))
+    mensaje: Mapped[bytes] = mapped_column(LargeBinary)  # [cifrado]
+    respuesta: Mapped[bytes | None] = mapped_column(LargeBinary)  # [cifrado]
+    estado: Mapped[str] = mapped_column(Enum("abierto", "respondido", "cerrado", name="estado_soporte"),
+                                        default="abierto")
+    respondido_en: Mapped[datetime | None] = mapped_column(DateTime)
+    creado_en: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
